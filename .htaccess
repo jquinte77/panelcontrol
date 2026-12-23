@@ -1,0 +1,15 @@
+Options -Indexes
+RewriteEngine On
+
+RewriteRule ^(app|config|sql|cron|uploads)(/|$) - [F,L]
+RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+RewriteRule ^public/index\.php$ - [L]
+RewriteRule ^ public/index.php [L,QSA]
+
+<FilesMatch "\.(sql|env|ini|log)$">
+    Require all denied
+</FilesMatch>

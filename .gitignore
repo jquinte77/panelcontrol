@@ -1,0 +1,16 @@
+# Configuración local con credenciales
+/config/database.php
+/config/correo.php
+
+# Facturas reales de clientes
+/uploads/facturas/*
+!/uploads/facturas/.htaccess
+
+# Copia anterior a la reorganización MVC
+/_antes_mvc/
+
+# Sistema y temporales
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

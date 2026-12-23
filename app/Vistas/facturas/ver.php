@@ -1,0 +1,100 @@
+<div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Datos de la factura</h3>
+                            <div class="card-tools">
+                                <a href="facturas.php" class="btn btn-outline-secondary btn-sm">Volver</a>
+                            </div>
+                        </div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-sm table-striped mb-0">
+                                <tbody>
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <td><?= e(factura_tipo_nombre((string) $factura['tipo_documento'])) ?></td>
+                                        <th>Serie-número</th>
+                                        <td><?= e((string) $factura['serie_numero']) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <td><?= e((string) $factura['fecha_emision']) ?> <?= e((string) ($factura['hora_emision'] ?? '')) ?></td>
+                                        <th>Moneda</th>
+                                        <td><?= e((string) $factura['moneda']) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Emisor</th>
+                                        <td><?= e((string) $factura['emisor_razon_social']) ?></td>
+                                        <th>RUC emisor</th>
+                                        <td><?= e((string) $factura['emisor_ruc']) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <td><?= e((string) $factura['cliente_razon_social']) ?></td>
+                                        <th>Documento</th>
+                                        <td><?= e((string) $factura['cliente_documento']) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Dirección</th>
+                                        <td><?= e((string) ($factura['cliente_direccion'] ?: '—')) ?></td>
+                                        <th>Forma de pago</th>
+                                        <td><?= e((string) ($factura['forma_pago'] ?: '—')) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Gravado</th>
+                                        <td><?= e(factura_monto($factura['gravado'], (string) $factura['moneda'])) ?></td>
+                                        <th>IGV</th>
+                                        <td><?= e(factura_monto($factura['igv'], (string) $factura['moneda'])) ?></td>
+                                    </tr>
+                                    <tr>
+                                        <th>Total</th>
+                                        <td><?= e(factura_monto($factura['total'], (string) $factura['moneda'])) ?></td>
+                                        <th>Archivo</th>
+                                        <td><?= e((string) $factura['archivo_zip']) ?></td>
+                                    </tr>
+                                    <?php if (!empty($factura['nota'])): ?>
+                                        <tr>
+                                            <th>Nota</th>
+                                            <td colspan="3"><?= e((string) $factura['nota']) ?></td>
+                                        </tr>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Contenido vendido</h3>
+                        </div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-sm table-hover table-striped align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Ítem</th>
+                                        <th>Código</th>
+                                        <th>Descripción</th>
+                                        <th>Unidad</th>
+                                        <th class="text-end">Cantidad</th>
+                                        <th class="text-end">Valor unit.</th>
+                                        <th class="text-end">Precio unit.</th>
+                                        <th class="text-end">IGV</th>
+                                        <th class="text-end">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($items as $item): ?>
+                                        <tr>
+                                            <td><?= (int) $item['item'] ?></td>
+                                            <td><?= e((string) ($item['codigo'] ?: '—')) ?></td>
+                                            <td><?= e((string) $item['descripcion']) ?></td>
+                                            <td><?= e((string) ($item['unidad'] ?: '—')) ?></td>
+                                            <td class="text-end"><?= e(number_format((float) $item['cantidad'], 2, '.', ',')) ?></td>
+                                            <td class="text-end"><?= e(number_format((float) $item['valor_unitario'], 4, '.', ',')) ?></td>
+                                            <td class="text-end"><?= e(number_format((float) $item['precio_unitario'], 2, '.', ',')) ?></td>
+                                            <td class="text-end"><?= e(number_format((float) $item['igv'], 2, '.', ',')) ?></td>
+                                            <td class="text-end"><?= e(number_format((float) $item['total'], 2, '.', ',')) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>

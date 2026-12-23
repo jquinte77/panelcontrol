@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/bootstrap.php';
+
+function menu_sidebar(): array
+{
+    $stmt = db()->query(
+        'SELECT id, padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel,
+                abre_nueva_pestana, css_clase
+         FROM opcionesmenu
+         WHERE activo = 1 AND visible = 1
+         ORDER BY orden ASC, id ASC'
+    );
+
+    $categorias = [];
+    $opcionesPorPadre = [];
+
+    foreach ($stmt->fetchAll() as $fila) {
+        if ($fila['tipo'] === 'categoria') {
+            $fila['opciones'] = [];
+            $categorias[(int) $fila['id']] = $fila;
+            continue;
+        }
+
+        $padreId = (int) $fila['padre_id'];
+        $opcionesPorPadre[$padreId][] = $fila;
+    }
+
+    uasort($categorias, static function (array $a, array $b): int {
+        return [$a['orden'], $a['id']] <=> [$b['orden'], $b['id']];
+    });
+
+    foreach ($categorias as $id => $categoria) {
+        $opciones = $opcionesPorPadre[$id] ?? [];
+        usort($opciones, static function (array $a, array $b): int {
+            return [$a['orden'], $a['id']] <=> [$b['orden'], $b['id']];
+        });
+        $categorias[$id]['opciones'] = $opciones;
+    }
+
+    return array_values($categorias);
+}
+
+function menu_url_actual(): string
+{
+    if (!empty($GLOBALS['rutaActual'])) {
+        return (string) $GLOBALS['rutaActual'];
+    }
+
+    return basename((string) ($_SERVER['PHP_SELF'] ?? ''));
+}
+
+function menu_opcion_activa(array $opcion, string $urlActual): bool
+{
+    return isset($opcion['url']) && basename((string) $opcion['url']) === $urlActual;
+}
+
+function menu_icono(?string $icono): string
+{
+    $icono = trim((string) $icono);
+
+    if ($icono === '') {
+        return 'bi bi-circle';
+    }
+
+    if (str_starts_with($icono, 'bi ')) {
+        return $icono;
+    }
+
+    if (str_starts_with($icono, 'bi-')) {
+        return 'bi ' . $icono;
+    }
+
+    $mapa = [
+        'home' => 'bi bi-house',
+        'dashboard' => 'bi bi-speedometer2',
+        'users' => 'bi bi-people',
+        'list' => 'bi bi-list-ul',
+        'card' => 'bi bi-credit-card',
+        'repeat' => 'bi bi-arrow-repeat',
+    ];
+
+    return $mapa[$icono] ?? 'bi bi-circle';
+}

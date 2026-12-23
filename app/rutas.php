@@ -1,0 +1,55 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/Controladores/AuthControlador.php';
+require_once __DIR__ . '/Controladores/DashboardControlador.php';
+require_once __DIR__ . '/Controladores/ClienteControlador.php';
+require_once __DIR__ . '/Controladores/PlanControlador.php';
+require_once __DIR__ . '/Controladores/FacturaControlador.php';
+require_once __DIR__ . '/Controladores/CobroControlador.php';
+require_once __DIR__ . '/Controladores/RucControlador.php';
+
+$uri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/';
+$scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+$base = preg_replace('#/public$#', '', $scriptDir) ?: '';
+
+if ($base !== '' && str_starts_with($uri, $base)) {
+    $uri = substr($uri, strlen($base));
+}
+
+$uri = trim($uri, '/');
+$ruta = ($uri === '' || $uri === 'index.php' || $uri === 'public' || $uri === 'public/index.php')
+    ? 'index.php'
+    : basename($uri);
+
+$GLOBALS['rutaActual'] = $ruta;
+
+$mapa = [
+    'index.php' => [DashboardControlador::class, 'mostrar'],
+    'login.php' => [AuthControlador::class, 'login'],
+    'logout.php' => [AuthControlador::class, 'logout'],
+    'clientes.php' => [ClienteControlador::class, 'listado'],
+    'cliente_form.php' => [ClienteControlador::class, 'formulario'],
+    'cliente_ver.php' => [ClienteControlador::class, 'ver'],
+    'cliente_eliminar.php' => [ClienteControlador::class, 'eliminar'],
+    'consultar_ruc.php' => [RucControlador::class, 'consultar'],
+    'planes.php' => [PlanControlador::class, 'listado'],
+    'plan_form.php' => [PlanControlador::class, 'formulario'],
+    'plan_ver.php' => [PlanControlador::class, 'ver'],
+    'facturas.php' => [FacturaControlador::class, 'listado'],
+    'factura_ver.php' => [FacturaControlador::class, 'ver'],
+    'pagos.php' => [CobroControlador::class, 'listado'],
+    'cobro_ver.php' => [CobroControlador::class, 'ver'],
+    'proceso_cobros.php' => [CobroControlador::class, 'proceso'],
+];
+
+if (!isset($mapa[$ruta])) {
+    http_response_code(404);
+    echo 'Página no encontrada.';
+    exit;
+}
+
+[$clase, $metodo] = $mapa[$ruta];
+$clase::$metodo();

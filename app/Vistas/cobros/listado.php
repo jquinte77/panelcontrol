@@ -1,0 +1,117 @@
+<div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Aviso automático por correo</h3>
+                            <div class="card-tools">
+                                <form method="post" action="proceso_cobros.php" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Ejecutar ahora</button>
+                                </form>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-1">
+                                El aviso automático se realiza en <code>cron/cron_cobros.php</code>. Ese proceso genera el periodo pendiente y, cuando llega la fecha de aviso, envía el correo al cliente.
+                            </p>
+                            <p class="mb-1">
+                                El correo sale primero. Solo si el envío es correcto se guarda la fecha, el destinatario, el asunto y el estado avisado. Si el cliente no tiene correo o el envío falla, el cobro sigue pendiente de aviso.
+                            </p>
+                            <p class="mb-0 text-secondary">
+                                También se ejecuta al abrir el panel, como respaldo, y se puede lanzar con Ejecutar ahora.
+                                <?php if ($ultimoProceso !== null): ?>
+                                    Última ejecución: <?= e((string) $ultimoProceso['created_at']) ?>
+                                    (<?= e((string) $ultimoProceso['origen']) ?>).
+                                    <?= e((string) $ultimoProceso['detalle']) ?>
+                                <?php else: ?>
+                                    Todavía no hay una ejecución registrada.
+                                <?php endif; ?>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Cobros</h3>
+                        </div>
+                        <div class="card-body border-bottom">
+                            <form class="row g-2 align-items-center" method="get" action="pagos.php">
+                                <div class="col-md-6 col-lg-5">
+                                    <label class="visually-hidden" for="q">Buscar</label>
+                                    <input
+                                        type="search"
+                                        class="form-control form-control-sm"
+                                        id="q"
+                                        name="q"
+                                        value="<?= e($busqueda) ?>"
+                                        placeholder="Buscar por RUC, razón social, concepto o periodo"
+                                    >
+                                </div>
+                                <div class="col-md-3 col-lg-2">
+                                    <label class="visually-hidden" for="estado">Estado</label>
+                                    <select class="form-select form-select-sm" id="estado" name="estado">
+                                        <option value="">Todos los estados</option>
+                                        <?php foreach (cobro_estados() as $codigo => $etiqueta): ?>
+                                            <option value="<?= e($codigo) ?>" <?= $estado === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-auto">
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Buscar</button>
+                                </div>
+                                <?php if ($busqueda !== '' || $estado !== ''): ?>
+                                    <div class="col-auto">
+                                        <a href="pagos.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                    </div>
+                                <?php endif; ?>
+                            </form>
+                        </div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-cobros">
+                                <thead>
+                                    <tr>
+                                        <th>Cliente</th>
+                                        <th>Concepto</th>
+                                        <th>Periodo</th>
+                                        <th>Monto</th>
+                                        <th>Saldo</th>
+                                        <th>Aviso</th>
+                                        <th>Vence</th>
+                                        <th>Estado</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if ($cobros === []): ?>
+                                        <tr>
+                                            <td colspan="9" class="text-center text-secondary py-2">
+                                                <?= ($busqueda === '' && $estado === '') ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.' ?>
+                                            </td>
+                                        </tr>
+                                    <?php else: ?>
+                                        <?php foreach ($cobros as $cobro): ?>
+                                            <tr>
+                                                <td>
+                                                    <a href="cliente_ver.php?id=<?= (int) $cobro['cliente_id'] ?>"><?= e($cobro['razon_social']) ?></a>
+                                                </td>
+                                                <td><?= e($cobro['concepto']) ?></td>
+                                                <td><?= e($cobro['periodo_etiqueta']) ?></td>
+                                                <td><?= e(plan_formato_monto((string) $cobro['monto'], (string) $cobro['moneda'])) ?></td>
+                                                <td><?= e(plan_formato_monto((string) cobro_saldo($cobro), (string) $cobro['moneda'])) ?></td>
+                                                <td><?= e((string) $cobro['fecha_aviso']) ?></td>
+                                                <td><?= e((string) $cobro['fecha_vencimiento']) ?></td>
+                                                <td>
+                                                    <span class="badge <?= e(cobro_clase_estado((string) $cobro['estado'])) ?>">
+                                                        <?= e(cobro_etiqueta_estado((string) $cobro['estado'])) ?>
+                                                    </span>
+                                                </td>
+                                                <td class="text-end text-nowrap">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="cobro_ver.php?id=<?= (int) $cobro['id'] ?>" title="Ver">
+                                                        <i class="bi bi-eye"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
