@@ -2,7 +2,7 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos de la factura</h3>
                             <div class="card-tools">
-                                <a href="facturas.php" class="btn btn-outline-secondary btn-sm">Volver</a>
+                                <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
                             </div>
                         </div>
                         <div class="card-body table-responsive p-0">

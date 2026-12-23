@@ -20,9 +20,18 @@ if ($base !== '' && str_starts_with($uri, $base)) {
 }
 
 $uri = trim($uri, '/');
-$ruta = ($uri === '' || $uri === 'index.php' || $uri === 'public' || $uri === 'public/index.php')
-    ? 'index.php'
-    : basename($uri);
+$pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? $_SERVER['ORIG_PATH_INFO'] ?? ''), '/');
+$rutaQuery = trim((string) ($_GET['ruta'] ?? ''));
+
+if ($pathInfo !== '') {
+    $ruta = basename($pathInfo);
+} elseif ($rutaQuery !== '') {
+    $ruta = basename($rutaQuery);
+} elseif ($uri === '' || $uri === 'index.php' || $uri === 'public' || $uri === 'public/index.php') {
+    $ruta = 'index.php';
+} else {
+    $ruta = basename($uri);
+}
 
 $GLOBALS['rutaActual'] = $ruta;
 
@@ -30,6 +39,7 @@ $mapa = [
     'index.php' => [DashboardControlador::class, 'mostrar'],
     'login.php' => [AuthControlador::class, 'login'],
     'logout.php' => [AuthControlador::class, 'logout'],
+    'cambiar_password.php' => [AuthControlador::class, 'cambiarPassword'],
     'clientes.php' => [ClienteControlador::class, 'listado'],
     'cliente_form.php' => [ClienteControlador::class, 'formulario'],
     'cliente_ver.php' => [ClienteControlador::class, 'ver'],

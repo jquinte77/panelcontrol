@@ -42,4 +42,59 @@ final class AuthControlador
         cerrar_sesion();
         redirect('login.php');
     }
+
+    public static function cambiarPassword(): void
+    {
+        $usuario = requerir_login();
+        $errores = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $actual = (string) ($_POST['password_actual'] ?? '');
+            $nueva = (string) ($_POST['password_nueva'] ?? '');
+            $confirmacion = (string) ($_POST['password_confirmacion'] ?? '');
+            $token = (string) ($_POST['csrf_token'] ?? '');
+
+            if (!csrf_verify($token)) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } else {
+                if ($actual === '') {
+                    $errores['password_actual'] = 'Ingresa tu contraseña actual.';
+                }
+
+                if ($nueva === '') {
+                    $errores['password_nueva'] = 'Ingresa la nueva contraseña.';
+                } elseif (strlen($nueva) < 8) {
+                    $errores['password_nueva'] = 'La nueva contraseña debe tener al menos 8 caracteres.';
+                } elseif ($nueva === $actual) {
+                    $errores['password_nueva'] = 'La nueva contraseña debe ser distinta a la actual.';
+                }
+
+                if ($confirmacion === '') {
+                    $errores['password_confirmacion'] = 'Confirma la nueva contraseña.';
+                } elseif ($nueva !== '' && $confirmacion !== $nueva) {
+                    $errores['password_confirmacion'] = 'La confirmación no coincide con la nueva contraseña.';
+                }
+
+                if ($errores === []) {
+                    $hash = usuario_password_hash((int) $usuario['id']);
+
+                    if ($hash === null || !password_verify($actual, $hash)) {
+                        $errores['password_actual'] = 'La contraseña actual es incorrecta.';
+                    } else {
+                        actualizar_password_usuario((int) $usuario['id'], $nueva);
+                        session_regenerate_id(true);
+                        flash('success', 'Contraseña actualizada.');
+                        redirect('index.php');
+                    }
+                }
+            }
+        }
+
+        vista_panel('auth/cambiar_password', [
+            'usuario' => $usuario,
+            'errores' => $errores,
+            'tituloPagina' => 'Cambiar contraseña',
+            'subtituloPagina' => 'Actualiza la contraseña de tu cuenta',
+        ]);
+    }
 }

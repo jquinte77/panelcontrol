@@ -73,6 +73,33 @@ function intentar_login(string $usuario, string $password): bool
     return true;
 }
 
+function usuario_password_hash(int $id): ?string
+{
+    $stmt = db()->prepare(
+        'SELECT password_hash
+         FROM usuarios
+         WHERE id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $id]);
+    $hash = $stmt->fetchColumn();
+
+    return is_string($hash) && $hash !== '' ? $hash : null;
+}
+
+function actualizar_password_usuario(int $id, string $nueva): void
+{
+    $stmt = db()->prepare(
+        'UPDATE usuarios
+         SET password_hash = :password_hash
+         WHERE id = :id'
+    );
+    $stmt->execute([
+        'password_hash' => password_hash($nueva, PASSWORD_DEFAULT),
+        'id' => $id,
+    ]);
+}
+
 function cerrar_sesion(): void
 {
     $_SESSION = [];

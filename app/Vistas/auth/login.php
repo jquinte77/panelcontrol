@@ -7,7 +7,7 @@
 <body class="login-page bg-body-secondary">
     <main class="login-box">
         <div class="login-logo">
-            <a href="login.php"><b>Sayge</b> Perú</a>
+            <a href="<?= e(url_app('login.php')) ?>"><b>Sayge</b> Perú</a>
         </div>
         <div class="card">
             <div class="card-body login-card-body">
@@ -17,7 +17,7 @@
                     <div class="alert alert-danger py-1" role="alert"><?= e($error) ?></div>
                 <?php endif; ?>
 
-                <form method="post" action="login.php" autocomplete="on">
+                <form method="post" action="<?= e(url_app('login.php')) ?>" autocomplete="on">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
                     <div class="input-group input-group-sm mb-2">

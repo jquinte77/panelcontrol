@@ -10,7 +10,7 @@ $clase = static function (string $campo) use ($errores): string {
     return isset($errores[$campo]) ? ' is-invalid' : '';
 };
 ?>
-<form method="post" action="<?= e($accion) ?>" novalidate>
+<form method="post" action="<?= e(url_app($accion)) ?>" novalidate>
     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
     <?php if (!empty($cliente['id'])): ?>
         <input type="hidden" name="id" value="<?= (int) $cliente['id'] ?>">
@@ -35,6 +35,7 @@ $clase = static function (string $campo) use ($errores): string {
                     type="button"
                     class="btn btn-outline-primary btn-sm"
                     id="consultar-ruc"
+                    data-url="<?= e(url_app('consultar_ruc.php')) ?>"
                     title="Consultar RUC"
                     aria-label="Consultar RUC"
                 >
@@ -95,6 +96,6 @@ $clase = static function (string $campo) use ($errores): string {
         <button type="submit" class="btn btn-primary btn-sm">
             <i class="bi bi-check-lg"></i> Guardar
         </button>
-        <a href="clientes.php" class="btn btn-outline-secondary btn-sm">Cancelar</a>
+        <a href="<?= e(url_app('clientes.php')) ?>" class="btn btn-outline-secondary btn-sm">Cancelar</a>
     </div>
 </form>

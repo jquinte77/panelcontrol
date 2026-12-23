@@ -2,13 +2,13 @@
                         <div class="card-header">
                             <h3 class="card-title">Planes de cobro</h3>
                             <div class="card-tools">
-                                <a href="plan_form.php" class="btn btn-primary btn-sm">
+                                <a href="<?= e(url_app('plan_form.php')) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-plus-lg"></i> Nuevo plan
                                 </a>
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="planes.php">
+                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('planes.php')) ?>">
                                 <div class="col-md-6 col-lg-5">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -34,7 +34,7 @@
                                 </div>
                                 <?php if ($busqueda !== '' || $estado !== ''): ?>
                                     <div class="col-auto">
-                                        <a href="planes.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <a href="<?= e(url_app('planes.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                                     </div>
                                 <?php endif; ?>
                             </form>
@@ -65,7 +65,7 @@
                                         <?php foreach ($planes as $plan): ?>
                                             <tr>
                                                 <td>
-                                                    <a href="cliente_ver.php?id=<?= (int) $plan['cliente_id'] ?>"><?= e($plan['razon_social']) ?></a>
+                                                    <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $plan['cliente_id'])) ?>"><?= e($plan['razon_social']) ?></a>
                                                 </td>
                                                 <td><?= e($plan['concepto']) ?></td>
                                                 <td><?= e(plan_formato_monto((string) $plan['monto'], (string) $plan['moneda'])) ?></td>
@@ -79,10 +79,10 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end text-nowrap">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="plan_ver.php?id=<?= (int) $plan['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('plan_ver.php?id=' . (int) $plan['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
-                                                    <a class="btn btn-outline-primary btn-sm" href="plan_form.php?id=<?= (int) $plan['id'] ?>" title="Editar">
+                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('plan_form.php?id=' . (int) $plan['id'])) ?>" title="Editar">
                                                         <i class="bi bi-pencil"></i>
                                                     </a>
                                                 </td>

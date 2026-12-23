@@ -2,13 +2,13 @@
                         <div class="card-header">
                             <h3 class="card-title">Clientes</h3>
                             <div class="card-tools">
-                                <a href="cliente_form.php" class="btn btn-primary btn-sm">
+                                <a href="<?= e(url_app('cliente_form.php')) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-plus-lg"></i> Nuevo cliente
                                 </a>
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="clientes.php">
+                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('clientes.php')) ?>">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -25,7 +25,7 @@
                                 </div>
                                 <?php if ($busqueda !== ''): ?>
                                     <div class="col-auto">
-                                        <a href="clientes.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <a href="<?= e(url_app('clientes.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                                     </div>
                                 <?php endif; ?>
                             </form>
@@ -56,10 +56,10 @@
                                                 <td><?= e($cliente['telefono'] ?: '—') ?></td>
                                                 <td><?= e($cliente['correo'] ?: '—') ?></td>
                                                 <td class="text-end text-nowrap">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="cliente_ver.php?id=<?= (int) $cliente['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cliente_ver.php?id=' . (int) $cliente['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
-                                                    <a class="btn btn-outline-primary btn-sm" href="cliente_form.php?id=<?= (int) $cliente['id'] ?>" title="Editar">
+                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('cliente_form.php?id=' . (int) $cliente['id'])) ?>" title="Editar">
                                                         <i class="bi bi-pencil"></i>
                                                     </a>
                                                     <button
@@ -85,7 +85,7 @@
                     <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarTitulo" aria-hidden="true">
                         <div class="modal-dialog">
                             <div class="modal-content">
-                                <form method="post" action="cliente_eliminar.php">
+                                <form method="post" action="<?= e(url_app('cliente_eliminar.php')) ?>">
                                     <div class="modal-header">
                                         <h5 class="modal-title" id="modalEliminarTitulo">Eliminar cliente</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

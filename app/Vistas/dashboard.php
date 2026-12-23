@@ -6,7 +6,7 @@
                                     <p>Clientes registrados</p>
                                 </div>
                                 <i class="small-box-icon bi bi-people"></i>
-                                <a href="clientes.php" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                                <a href="<?= e(url_app('clientes.php')) ?>" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
                                     Ver listado <i class="bi bi-link-45deg"></i>
                                 </a>
                             </div>
@@ -18,7 +18,7 @@
                                     <p>Facturas cargadas</p>
                                 </div>
                                 <i class="small-box-icon bi bi-file-earmark-zip"></i>
-                                <a href="facturas.php" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                                <a href="<?= e(url_app('facturas.php')) ?>" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
                                     Ver facturas <i class="bi bi-link-45deg"></i>
                                 </a>
                             </div>
@@ -30,7 +30,7 @@
                                     <p>Planes de cobro activos</p>
                                 </div>
                                 <i class="small-box-icon bi bi-calendar2-check"></i>
-                                <a href="planes.php" class="small-box-footer link-dark link-underline-opacity-0 link-underline-opacity-50-hover">
+                                <a href="<?= e(url_app('planes.php')) ?>" class="small-box-footer link-dark link-underline-opacity-0 link-underline-opacity-50-hover">
                                     Ver planes <i class="bi bi-link-45deg"></i>
                                 </a>
                             </div>
@@ -42,7 +42,7 @@
                                     <p>Cobros abiertos</p>
                                 </div>
                                 <i class="small-box-icon bi bi-arrow-repeat"></i>
-                                <a href="pagos.php" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
+                                <a href="<?= e(url_app('pagos.php')) ?>" class="small-box-footer link-light link-underline-opacity-0 link-underline-opacity-50-hover">
                                     Ver cobros <i class="bi bi-link-45deg"></i>
                                 </a>
                             </div>

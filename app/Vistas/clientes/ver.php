@@ -2,10 +2,10 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos del cliente</h3>
                             <div class="card-tools">
-                                <a href="plan_form.php?cliente_id=<?= (int) $cliente['id'] ?>" class="btn btn-outline-primary btn-sm">
+                                <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-plus-lg"></i> Plan de cobro
                                 </a>
-                                <a href="cliente_form.php?id=<?= (int) $cliente['id'] ?>" class="btn btn-primary btn-sm">
+                                <a href="<?= e(url_app('cliente_form.php?id=' . (int) $cliente['id'])) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-pencil"></i> Editar
                                 </a>
                             </div>
@@ -27,8 +27,8 @@
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
-                            <a href="clientes.php" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
-                            <a href="plan_form.php?cliente_id=<?= (int) $cliente['id'] ?>" class="btn btn-outline-primary btn-sm">Nuevo plan</a>
+                            <a href="<?= e(url_app('clientes.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
+                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm">Nuevo plan</a>
                             <button
                                 type="button"
                                 class="btn btn-outline-danger btn-sm"
@@ -78,10 +78,10 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end text-nowrap">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="plan_ver.php?id=<?= (int) $planCliente['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('plan_ver.php?id=' . (int) $planCliente['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
-                                                    <a class="btn btn-outline-primary btn-sm" href="plan_form.php?id=<?= (int) $planCliente['id'] ?>" title="Editar">
+                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('plan_form.php?id=' . (int) $planCliente['id'])) ?>" title="Editar">
                                                         <i class="bi bi-pencil"></i>
                                                     </a>
                                                 </td>
@@ -129,7 +129,7 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="cobro_ver.php?id=<?= (int) $cobroCliente['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cobro_ver.php?id=' . (int) $cobroCliente['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
                                                 </td>
@@ -144,7 +144,7 @@
                     <div class="modal fade" id="modalEliminar" tabindex="-1" aria-hidden="true">
                         <div class="modal-dialog">
                             <div class="modal-content">
-                                <form method="post" action="cliente_eliminar.php">
+                                <form method="post" action="<?= e(url_app('cliente_eliminar.php')) ?>">
                                     <div class="modal-header">
                                         <h5 class="modal-title">Eliminar cliente</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>

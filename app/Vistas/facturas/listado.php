@@ -3,7 +3,7 @@
                             <h3 class="card-title">Subir facturas</h3>
                         </div>
                         <div class="card-body">
-                            <form method="post" action="facturas.php" enctype="multipart/form-data" class="row g-2 align-items-end">
+                            <form method="post" action="<?= e(url_app('facturas.php')) ?>" enctype="multipart/form-data" class="row g-2 align-items-end">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="form-label" for="archivo_zip">Archivos ZIP de las facturas</label>
@@ -32,7 +32,7 @@
                             <h3 class="card-title">Facturas cargadas</h3>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="facturas.php">
+                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('facturas.php')) ?>">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -49,7 +49,7 @@
                                 </div>
                                 <?php if ($busqueda !== ''): ?>
                                     <div class="col-auto">
-                                        <a href="facturas.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                                     </div>
                                 <?php endif; ?>
                             </form>
@@ -97,7 +97,7 @@
                                                     >
                                                         <i class="bi bi-chevron-down"></i>
                                                     </button>
-                                                    <a class="btn btn-outline-secondary btn-sm" href="factura_ver.php?id=<?= $facturaId ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_ver.php?id=' . $facturaId)) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
                                                 </td>

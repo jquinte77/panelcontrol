@@ -17,6 +17,53 @@ function raiz(): string
     return dirname(__DIR__);
 }
 
+function base_publica(): string
+{
+    $script = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? '/index.php'));
+    $dir = str_replace('\\', '/', dirname($script));
+
+    if (!str_ends_with($dir, '/public')) {
+        $dir = rtrim($dir, '/') . '/public';
+    }
+
+    return $dir === '/public' ? '/public' : $dir;
+}
+
+function asset(string $ruta): string
+{
+    return base_publica() . '/' . ltrim($ruta, '/');
+}
+
+function frente_publico(): string
+{
+    return rtrim(base_publica(), '/') . '/index.php';
+}
+
+function url_app(string $destino): string
+{
+    $destino = trim($destino);
+
+    if ($destino === '' || $destino === 'index.php') {
+        return frente_publico();
+    }
+
+    $partes = parse_url($destino);
+    $ruta = basename((string) ($partes['path'] ?? $destino));
+    $query = (string) ($partes['query'] ?? '');
+
+    if ($ruta === '' || $ruta === 'index.php') {
+        $url = frente_publico();
+    } else {
+        $url = frente_publico() . '/' . $ruta;
+    }
+
+    if ($query !== '') {
+        $url .= '?' . $query;
+    }
+
+    return $url;
+}
+
 function db(): PDO
 {
     static $pdo = null;
@@ -67,6 +114,10 @@ function csrf_verify(?string $token): bool
 
 function redirect(string $path): never
 {
+    if (!preg_match('#^(https?:)?//#i', $path) && !str_starts_with($path, '/')) {
+        $path = url_app($path);
+    }
+
     header('Location: ' . $path);
     exit;
 }

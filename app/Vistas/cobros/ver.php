@@ -6,7 +6,7 @@
                             <dl class="row mb-0 small">
                                 <dt class="col-sm-3">Cliente</dt>
                                 <dd class="col-sm-9">
-                                    <a href="cliente_ver.php?id=<?= (int) $cobro['cliente_id'] ?>"><?= e($cobro['razon_social']) ?></a>
+                                    <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $cobro['cliente_id'])) ?>"><?= e($cobro['razon_social']) ?></a>
                                     <span class="text-secondary"> · <?= e($cobro['ruc']) ?></span>
                                 </dd>
                                 <dt class="col-sm-3">Correo</dt>
@@ -44,7 +44,7 @@
                             </dl>
                         </div>
                         <div class="card-footer d-flex flex-wrap gap-2">
-                            <a href="pagos.php" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
+                            <a href="<?= e(url_app('pagos.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
                             <?php
                             $puedeReintentar = $cobro['estado'] !== 'pagado' && (
                                 !empty($cobro['ultimo_error_aviso'])
@@ -53,7 +53,7 @@
                             );
                             ?>
                             <?php if ($puedeReintentar): ?>
-                                <form method="post" action="cobro_ver.php?id=<?= (int) $cobro['id'] ?>">
+                                <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
                                     <input type="hidden" name="accion" value="aviso">
@@ -73,7 +73,7 @@
                             <?php if (isset($errores['formulario'])): ?>
                                 <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
                             <?php endif; ?>
-                            <form method="post" action="cobro_ver.php?id=<?= (int) $cobro['id'] ?>" novalidate>
+                            <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
                                 <input type="hidden" name="accion" value="pago">
@@ -161,7 +161,7 @@
                                                 <td><?= e(cobro_etiqueta_medio((string) $pagoFila['medio_pago'])) ?></td>
                                                 <td>
                                                     <?php if (!empty($pagoFila['factura_id'])): ?>
-                                                        <a href="factura_ver.php?id=<?= (int) $pagoFila['factura_id'] ?>"><?= e((string) $pagoFila['serie_numero']) ?></a>
+                                                        <a href="<?= e(url_app('factura_ver.php?id=' . (int) $pagoFila['factura_id'])) ?>"><?= e((string) $pagoFila['serie_numero']) ?></a>
                                                     <?php else: ?>
                                                         —
                                                     <?php endif; ?>

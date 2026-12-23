@@ -2,7 +2,7 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos del plan</h3>
                             <div class="card-tools">
-                                <a href="plan_form.php?id=<?= (int) $plan['id'] ?>" class="btn btn-primary btn-sm">
+                                <a href="<?= e(url_app('plan_form.php?id=' . (int) $plan['id'])) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-pencil"></i> Editar
                                 </a>
                             </div>
@@ -11,7 +11,7 @@
                             <dl class="row mb-0 small">
                                 <dt class="col-sm-3">Cliente</dt>
                                 <dd class="col-sm-9">
-                                    <a href="cliente_ver.php?id=<?= (int) $plan['cliente_id'] ?>"><?= e($plan['razon_social']) ?></a>
+                                    <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $plan['cliente_id'])) ?>"><?= e($plan['razon_social']) ?></a>
                                     <span class="text-secondary"> · <?= e($plan['ruc']) ?></span>
                                 </dd>
                                 <dt class="col-sm-3">Concepto</dt>
@@ -41,8 +41,8 @@
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
-                            <a href="planes.php" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
-                            <a href="plan_form.php?cliente_id=<?= (int) $plan['cliente_id'] ?>" class="btn btn-outline-primary btn-sm">Otro plan de este cliente</a>
+                            <a href="<?= e(url_app('planes.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
+                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $plan['cliente_id'])) ?>" class="btn btn-outline-primary btn-sm">Otro plan de este cliente</a>
                         </div>
                     </div>
 
@@ -80,7 +80,7 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="cobro_ver.php?id=<?= (int) $cobroPlan['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cobro_ver.php?id=' . (int) $cobroPlan['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
                                                 </td>

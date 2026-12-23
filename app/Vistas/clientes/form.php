@@ -9,4 +9,4 @@
                             <?php require dirname(__DIR__) . '/clientes/formulario.php'; ?>
                         </div>
                     </div>
-                    <script src="assets/js/consulta_ruc.js"></script>
+                    <script src="<?= e(asset('assets/js/consulta_ruc.js')) ?>"></script>

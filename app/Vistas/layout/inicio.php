@@ -27,7 +27,7 @@ $flash = flash_tomar();
                         </a>
                     </li>
                     <li class="nav-item d-none d-md-block">
-                        <a href="index.php" class="nav-link">
+                        <a href="<?= e(url_app('index.php')) ?>" class="nav-link">
                             <i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>
                             Dashboard
                         </a>
@@ -97,8 +97,9 @@ $flash = flash_tomar();
                                     <small><?= e($usuario['usuario']) ?></small>
                                 </p>
                             </li>
-                            <li class="user-footer">
-                                <a href="logout.php" class="btn btn-outline-danger float-end">Cerrar sesión</a>
+                            <li class="user-footer d-flex justify-content-between align-items-center gap-2">
+                                <a href="<?= e(url_app('cambiar_password.php')) ?>" class="btn btn-outline-primary btn-sm">Cambiar contraseña</a>
+                                <a href="<?= e(url_app('logout.php')) ?>" class="btn btn-outline-danger btn-sm">Cerrar sesión</a>
                             </li>
                         </ul>
                     </li>
@@ -108,7 +109,7 @@ $flash = flash_tomar();
 
         <aside class="app-sidebar bg-body-secondary shadow" data-bs-theme="dark">
             <div class="sidebar-brand">
-                <a href="index.php" class="brand-link">
+                <a href="<?= e(url_app('index.php')) ?>" class="brand-link">
                     <span class="brand-image opacity-75 shadow d-inline-flex align-items-center justify-content-center">
                         <i class="bi bi-building"></i>
                     </span>
@@ -132,7 +133,7 @@ $flash = flash_tomar();
                                 ?>
                                 <li class="nav-item">
                                     <a
-                                        href="<?= e((string) $opcion['url']) ?>"
+                                        href="<?= e(url_app((string) $opcion['url'])) ?>"
                                         class="<?= e($clase) ?>"
                                         target="<?= e($target) ?>"
                                         title="<?= e((string) ($opcion['descripcion'] ?? $opcion['titulo'])) ?>"
@@ -160,7 +161,7 @@ $flash = flash_tomar();
                         </div>
                         <div class="col-sm-6">
                             <ol class="breadcrumb float-sm-end">
-                                <li class="breadcrumb-item"><a href="index.php">Inicio</a></li>
+                                <li class="breadcrumb-item"><a href="<?= e(url_app('index.php')) ?>">Inicio</a></li>
                                 <li class="breadcrumb-item active" aria-current="page"><?= e($tituloPagina) ?></li>
                             </ol>
                         </div>

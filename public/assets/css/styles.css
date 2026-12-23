@@ -20,6 +20,10 @@
     margin-bottom: 6px;
 }
 
+.user-menu .user-footer .btn {
+    white-space: nowrap;
+}
+
 .sidebar-menu .nav-header {
     letter-spacing: 0.04em;
     padding-top: 0.45rem;

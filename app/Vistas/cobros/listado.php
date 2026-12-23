@@ -2,7 +2,7 @@
                         <div class="card-header">
                             <h3 class="card-title">Aviso automático por correo</h3>
                             <div class="card-tools">
-                                <form method="post" action="proceso_cobros.php" class="d-inline">
+                                <form method="post" action="<?= e(url_app('proceso_cobros.php')) ?>" class="d-inline">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <button type="submit" class="btn btn-outline-primary btn-sm">Ejecutar ahora</button>
                                 </form>
@@ -33,7 +33,7 @@
                             <h3 class="card-title">Cobros</h3>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="pagos.php">
+                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('pagos.php')) ?>">
                                 <div class="col-md-6 col-lg-5">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -59,7 +59,7 @@
                                 </div>
                                 <?php if ($busqueda !== '' || $estado !== ''): ?>
                                     <div class="col-auto">
-                                        <a href="pagos.php" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <a href="<?= e(url_app('pagos.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                                     </div>
                                 <?php endif; ?>
                             </form>
@@ -90,7 +90,7 @@
                                         <?php foreach ($cobros as $cobro): ?>
                                             <tr>
                                                 <td>
-                                                    <a href="cliente_ver.php?id=<?= (int) $cobro['cliente_id'] ?>"><?= e($cobro['razon_social']) ?></a>
+                                                    <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $cobro['cliente_id'])) ?>"><?= e($cobro['razon_social']) ?></a>
                                                 </td>
                                                 <td><?= e($cobro['concepto']) ?></td>
                                                 <td><?= e($cobro['periodo_etiqueta']) ?></td>
@@ -104,7 +104,7 @@
                                                     </span>
                                                 </td>
                                                 <td class="text-end text-nowrap">
-                                                    <a class="btn btn-outline-secondary btn-sm" href="cobro_ver.php?id=<?= (int) $cobro['id'] ?>" title="Ver">
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
                                                 </td>
