@@ -49,7 +49,7 @@ function requerir_login(): array
 function intentar_login(string $usuario, string $password): bool
 {
     $stmt = db()->prepare(
-        'SELECT id, usuario, nombre, password_hash, activo
+        'SELECT *
          FROM usuarios
          WHERE usuario = :usuario
          LIMIT 1'
@@ -57,7 +57,19 @@ function intentar_login(string $usuario, string $password): bool
     $stmt->execute(['usuario' => $usuario]);
     $fila = $stmt->fetch();
 
-    if (!$fila || !(int) $fila['activo'] || !password_verify($password, $fila['password_hash'])) {
+    if (!$fila || !(int) ($fila['activo'] ?? 0)) {
+        return false;
+    }
+
+    $guardado = '';
+    foreach (['password_hash', 'password', 'clave', 'contrasena'] as $campo) {
+        if (isset($fila[$campo]) && is_string($fila[$campo]) && $fila[$campo] !== '') {
+            $guardado = $fila[$campo];
+            break;
+        }
+    }
+
+    if ($guardado === '' || !password_coincide($password, $guardado)) {
         return false;
     }
 
@@ -65,12 +77,29 @@ function intentar_login(string $usuario, string $password): bool
 
     $_SESSION['usuario_id'] = (int) $fila['id'];
     $_SESSION['usuario'] = $fila['usuario'];
-    $_SESSION['nombre'] = $fila['nombre'];
+    $_SESSION['nombre'] = (string) ($fila['nombre'] ?? $fila['usuario']);
 
-    $update = db()->prepare('UPDATE usuarios SET ultimo_acceso = CURRENT_TIMESTAMP WHERE id = :id');
-    $update->execute(['id' => (int) $fila['id']]);
+    if (preg_match('/^[a-f0-9]{32}$/i', $guardado) === 1) {
+        actualizar_password_usuario((int) $fila['id'], $password);
+    }
+
+    try {
+        $update = db()->prepare('UPDATE usuarios SET ultimo_acceso = CURRENT_TIMESTAMP WHERE id = :id');
+        $update->execute(['id' => (int) $fila['id']]);
+    } catch (Throwable $e) {
+        error_log('No se pudo actualizar ultimo_acceso: ' . $e->getMessage());
+    }
 
     return true;
+}
+
+function password_coincide(string $password, string $guardado): bool
+{
+    if (preg_match('/^[a-f0-9]{32}$/i', $guardado) === 1) {
+        return hash_equals(strtolower($guardado), md5($password));
+    }
+
+    return password_verify($password, $guardado);
 }
 
 function usuario_password_hash(int $id): ?string

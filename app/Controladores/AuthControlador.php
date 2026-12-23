@@ -24,10 +24,17 @@ final class AuthControlador
                 $error = 'La sesión del formulario expiró. Inténtalo de nuevo.';
             } elseif ($usuario === '' || $password === '') {
                 $error = 'Ingresa tu usuario y contraseña.';
-            } elseif (!intentar_login($usuario, $password)) {
-                $error = 'Usuario o contraseña incorrectos.';
             } else {
-                redirect('index.php');
+                try {
+                    if (!intentar_login($usuario, $password)) {
+                        $error = 'Usuario o contraseña incorrectos.';
+                    } else {
+                        redirect('index.php');
+                    }
+                } catch (Throwable $e) {
+                    error_log('Error de login: ' . $e->getMessage());
+                    $error = 'No se pudo validar el usuario. Revisa que en el hosting exista la tabla usuarios con las columnas usuario, password_hash y activo.';
+                }
             }
         }
 
