@@ -25,7 +25,24 @@ function factura_carpeta(): string
         throw new RuntimeException('No se pudo crear la carpeta de facturas.');
     }
 
+    if (!is_writable($carpeta)) {
+        throw new RuntimeException('La carpeta uploads/facturas no tiene permiso de escritura.');
+    }
+
     return $carpeta;
+}
+
+function factura_error_subida(int $error): string
+{
+    return match ($error) {
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'El ZIP supera el tamaño máximo permitido por el hosting.',
+        UPLOAD_ERR_PARTIAL => 'El ZIP se subió incompleto. Inténtalo de nuevo.',
+        UPLOAD_ERR_NO_FILE => 'Selecciona un archivo ZIP.',
+        UPLOAD_ERR_NO_TMP_DIR => 'El hosting no tiene carpeta temporal para subir archivos.',
+        UPLOAD_ERR_CANT_WRITE => 'El hosting no pudo guardar el ZIP temporal.',
+        UPLOAD_ERR_EXTENSION => 'Una extensión de PHP bloqueó la subida del ZIP.',
+        default => 'No se pudo subir el archivo.',
+    };
 }
 
 function factura_tipo_nombre(string $tipo): string
@@ -149,6 +166,10 @@ function factura_cliente_id(string $documento): ?int
 
 function factura_xml_desde_zip(string $rutaZip): array
 {
+    if (!class_exists('ZipArchive')) {
+        return ['ok' => false, 'mensaje' => 'El hosting no tiene habilitada la extensión ZIP de PHP.'];
+    }
+
     $zip = new ZipArchive();
 
     if ($zip->open($rutaZip) !== true) {
@@ -329,7 +350,7 @@ function factura_guardar_desde_zip(array $archivo): array
     }
 
     if (($archivo['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        return ['ok' => false, 'mensaje' => 'No se pudo subir el archivo.'];
+        return ['ok' => false, 'mensaje' => factura_error_subida((int) $archivo['error'])];
     }
 
     $nombreOriginal = (string) ($archivo['name'] ?? '');
@@ -373,7 +394,12 @@ function factura_guardar_desde_zip(array $archivo): array
         ];
     }
 
-    $carpeta = factura_carpeta();
+    try {
+        $carpeta = factura_carpeta();
+    } catch (Throwable $e) {
+        return ['ok' => false, 'mensaje' => $e->getMessage()];
+    }
+
     $base = preg_replace('/[^A-Za-z0-9._-]/', '_', pathinfo($nombreOriginal, PATHINFO_FILENAME)) ?: 'factura';
     $unico = $base . '-' . date('YmdHis') . '-' . bin2hex(random_bytes(3));
     $zipDestino = $carpeta . '/' . $unico . '.zip';

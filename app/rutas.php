@@ -13,14 +13,19 @@ require_once __DIR__ . '/Controladores/RucControlador.php';
 
 function ruta_solicitada(): string
 {
-    $pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? $_SERVER['ORIG_PATH_INFO'] ?? ''), '/');
-    if ($pathInfo !== '') {
-        return basename($pathInfo);
+    $rutaPost = trim((string) ($_POST['ruta'] ?? ''));
+    if ($rutaPost !== '') {
+        return basename($rutaPost);
     }
 
     $rutaQuery = trim((string) ($_GET['ruta'] ?? ''));
     if ($rutaQuery !== '') {
         return basename($rutaQuery);
+    }
+
+    $pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? $_SERVER['ORIG_PATH_INFO'] ?? ''), '/');
+    if ($pathInfo !== '') {
+        return basename($pathInfo);
     }
 
     $uri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/';

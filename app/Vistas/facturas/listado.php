@@ -3,8 +3,9 @@
                             <h3 class="card-title">Subir facturas</h3>
                         </div>
                         <div class="card-body">
-                            <form method="post" action="<?= e(url_app('facturas.php')) ?>" enctype="multipart/form-data" class="row g-2 align-items-end">
+                            <form method="post" action="<?= e(frente_publico() . '?ruta=facturas.php') ?>" enctype="multipart/form-data" class="row g-2 align-items-end">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                <input type="hidden" name="ruta" value="facturas.php">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="form-label" for="archivo_zip">Archivos ZIP de las facturas</label>
                                     <input
@@ -32,7 +33,8 @@
                             <h3 class="card-title">Facturas cargadas</h3>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('facturas.php')) ?>">
+                            <form class="row g-2 align-items-center" method="get" action="<?= e(frente_publico()) ?>">
+                                <input type="hidden" name="ruta" value="facturas.php">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input

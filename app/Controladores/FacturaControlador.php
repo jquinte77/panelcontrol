@@ -12,12 +12,24 @@ final class FacturaControlador
         $usuario = requerir_login();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
+                flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
+                redirect('facturas.php');
+            }
+
             if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
                 flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
                 redirect('facturas.php');
             }
 
-            $resultado = factura_guardar_varios($_FILES['archivo_zip'] ?? null);
+            try {
+                $resultado = factura_guardar_varios($_FILES['archivo_zip'] ?? null);
+            } catch (Throwable $e) {
+                error_log('Error al cargar facturas ZIP: ' . $e->getMessage());
+                flash('danger', 'No se pudieron cargar los ZIP. Revisa que el hosting tenga la extensión ZIP de PHP y permiso de escritura en uploads/facturas.');
+                redirect('facturas.php');
+            }
             $cargadas = $resultado['cargadas'];
             $errores = $resultado['errores'];
 
