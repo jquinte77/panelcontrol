@@ -148,6 +148,16 @@
     font-size: 0.72rem;
 }
 
+.formulario-subir-facturas .campo-archivo-zip {
+    flex: 1 1 16rem;
+    min-width: 0;
+    max-width: 36rem;
+}
+
+.formulario-subir-facturas .btn {
+    flex: 0 0 auto;
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,

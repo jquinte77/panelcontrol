@@ -3,24 +3,24 @@
                             <h3 class="card-title">Subir facturas</h3>
                         </div>
                         <div class="card-body">
-                            <form method="post" action="<?= e(frente_publico() . '/?ruta=facturas.php') ?>" enctype="multipart/form-data" class="row g-2 align-items-end">
+                            <form method="post" action="<?= e(frente_publico() . '/?ruta=facturas.php') ?>" enctype="multipart/form-data" class="formulario-subir-facturas">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="ruta" value="facturas.php">
-                                <div class="col-md-8 col-lg-6">
-                                    <label class="form-label" for="archivo_zip">Archivos ZIP de las facturas</label>
+                                <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
+                                    <label class="form-label mb-0" for="archivo_zip">Archivos ZIP de las facturas</label>
+                                    <span class="text-secondary">Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>.</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
                                     <input
                                         type="file"
-                                        class="form-control form-control-sm"
+                                        class="form-control form-control-sm campo-archivo-zip"
                                         id="archivo_zip"
                                         name="archivo_zip[]"
                                         accept=".zip,application/zip"
                                         multiple
                                         required
                                     >
-                                    <div class="form-text">Varios ZIP. Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>.</div>
-                                </div>
-                                <div class="col-auto">
-                                    <button type="submit" class="btn btn-primary btn-sm">
+                                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">
                                         <i class="bi bi-upload"></i> Subir y leer XML
                                     </button>
                                 </div>

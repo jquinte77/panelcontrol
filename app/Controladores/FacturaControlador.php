@@ -74,7 +74,7 @@ final class FacturaControlador
         vista_panel('facturas/listado', [
             'usuario' => $usuario,
             'tituloPagina' => 'Facturas ZIP',
-            'subtituloPagina' => 'Sube uno o varios ZIP y lee el XML de cada factura',
+            'subtituloPagina' => '',
             'busqueda' => $busqueda,
             'anio' => $anio,
             'mes' => $mes,
