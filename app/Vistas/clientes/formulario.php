@@ -10,7 +10,7 @@ $clase = static function (string $campo) use ($errores): string {
     return isset($errores[$campo]) ? ' is-invalid' : '';
 };
 ?>
-<form method="post" action="<?= e(url_app($accion)) ?>" novalidate>
+<form method="post" action="<?= e(url_app($accion)) ?>" class="formulario-cliente" novalidate>
     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
     <?php if (!empty($cliente['id'])): ?>
         <input type="hidden" name="id" value="<?= (int) $cliente['id'] ?>">
@@ -19,10 +19,10 @@ $clase = static function (string $campo) use ($errores): string {
     <div class="row g-2">
         <div class="col-md-4">
             <label class="form-label" for="ruc">RUC</label>
-            <div class="input-group input-group-sm">
+            <div class="input-group input-group-sm grupo-ruc">
                 <input
                     type="text"
-                    class="form-control form-control-sm<?= $clase('ruc') ?>"
+                    class="form-control form-control-sm campo-ruc<?= $clase('ruc') ?>"
                     id="ruc"
                     name="ruc"
                     value="<?= e($valor('ruc')) ?>"
@@ -51,7 +51,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="razon_social">Razón social</label>
             <input
                 type="text"
-                class="form-control form-control-sm<?= $clase('razon_social') ?>"
+                class="form-control form-control-sm campo-razon<?= $clase('razon_social') ?>"
                 id="razon_social"
                 name="razon_social"
                 value="<?= e($valor('razon_social')) ?>"
@@ -66,7 +66,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="telefono">Teléfono</label>
             <input
                 type="text"
-                class="form-control form-control-sm<?= $clase('telefono') ?>"
+                class="form-control form-control-sm campo-telefono<?= $clase('telefono') ?>"
                 id="telefono"
                 name="telefono"
                 value="<?= e($valor('telefono')) ?>"
@@ -80,7 +80,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="correo">Correo</label>
             <input
                 type="email"
-                class="form-control form-control-sm<?= $clase('correo') ?>"
+                class="form-control form-control-sm campo-correo<?= $clase('correo') ?>"
                 id="correo"
                 name="correo"
                 value="<?= e($valor('correo')) ?>"

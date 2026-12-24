@@ -201,6 +201,24 @@
     width: 8rem;
 }
 
+.formulario-cliente .grupo-ruc {
+    width: 11.6rem;
+}
+
+.formulario-cliente .campo-razon {
+    width: 100%;
+    max-width: 34rem;
+}
+
+.formulario-cliente .campo-telefono {
+    width: 11rem;
+}
+
+.formulario-cliente .campo-correo {
+    width: 100%;
+    max-width: 22rem;
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,
