@@ -11,6 +11,11 @@ require_once __DIR__ . '/Controladores/FacturaControlador.php';
 require_once __DIR__ . '/Controladores/CobroControlador.php';
 require_once __DIR__ . '/Controladores/RucControlador.php';
 
+$assetSolicitado = ruta_asset_solicitada();
+if ($assetSolicitado !== null) {
+    servir_asset($assetSolicitado);
+}
+
 function ruta_solicitada(): string
 {
     $rutaPost = trim((string) ($_POST['ruta'] ?? ''));

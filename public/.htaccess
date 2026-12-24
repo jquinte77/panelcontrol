@@ -2,6 +2,8 @@ Options -Indexes
 AcceptPathInfo On
 RewriteEngine On
 
+RewriteRule ^assets/(.*)$ index.php/assets/$1 [L]
+
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d
 RewriteRule ^ - [L]

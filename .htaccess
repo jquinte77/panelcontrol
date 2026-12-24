@@ -2,8 +2,12 @@ Options -Indexes
 AcceptPathInfo On
 RewriteEngine On
 
+RewriteCond %{HTTP_HOST} ^(www\.)?saygeperu1\.com$ [NC]
+RewriteRule ^(.*)$ https://panel.saygeperu1.com/$1 [R=301,L,NE]
+
 RewriteRule ^(app|config|sql|cron|uploads)(/|$) - [F,L]
-RewriteRule ^assets/(.*)$ public/assets/$1 [L]
+RewriteRule ^assets/(.*)$ public/index.php/assets/$1 [L]
+RewriteRule ^public/assets/(.*)$ public/index.php/assets/$1 [L]
 
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]

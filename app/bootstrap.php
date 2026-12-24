@@ -2,16 +2,6 @@
 
 declare(strict_types=1);
 
-if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_set_cookie_params([
-        'lifetime' => 0,
-        'path' => '/',
-        'httponly' => true,
-        'samesite' => 'Lax',
-    ]);
-    session_start();
-}
-
 function raiz(): string
 {
     return dirname(__DIR__);
@@ -31,7 +21,74 @@ function base_publica(): string
 
 function asset(string $ruta): string
 {
-    return base_publica() . '/' . ltrim($ruta, '/');
+    return frente_publico() . '/' . ltrim($ruta, '/');
+}
+
+function ruta_asset_solicitada(): ?string
+{
+    $fuentes = [
+        (string) ($_SERVER['PATH_INFO'] ?? ''),
+        (string) ($_SERVER['ORIG_PATH_INFO'] ?? ''),
+        (string) (parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH) ?? ''),
+    ];
+
+    foreach ($fuentes as $fuente) {
+        $fuente = str_replace('\\', '/', $fuente);
+        if (preg_match('#(?:^|/)(assets/[A-Za-z0-9._/-]+)$#', $fuente, $coincidencias)) {
+            return $coincidencias[1];
+        }
+    }
+
+    return null;
+}
+
+function servir_asset(string $ruta): never
+{
+    $ruta = str_replace('\\', '/', $ruta);
+
+    if (!preg_match('#^assets/[A-Za-z0-9._/-]+$#', $ruta) || str_contains($ruta, '..')) {
+        http_response_code(404);
+        echo 'Archivo no encontrado.';
+        exit;
+    }
+
+    $base = realpath(raiz() . '/public/assets');
+    $archivo = realpath(raiz() . '/public/' . $ruta);
+    $baseNormal = $base === false ? '' : str_replace('\\', '/', $base);
+    $archivoNormal = $archivo === false ? '' : str_replace('\\', '/', $archivo);
+
+    if (
+        $base === false
+        || $archivo === false
+        || !is_file($archivo)
+        || ($archivoNormal !== $baseNormal && !str_starts_with($archivoNormal, $baseNormal . '/'))
+    ) {
+        http_response_code(404);
+        echo 'Archivo no encontrado.';
+        exit;
+    }
+
+    $extension = strtolower((string) pathinfo($archivo, PATHINFO_EXTENSION));
+    $tipos = [
+        'css' => 'text/css; charset=utf-8',
+        'js' => 'application/javascript; charset=utf-8',
+        'woff' => 'font/woff',
+        'woff2' => 'font/woff2',
+        'ttf' => 'font/ttf',
+        'svg' => 'image/svg+xml',
+        'png' => 'image/png',
+        'jpg' => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'gif' => 'image/gif',
+        'ico' => 'image/x-icon',
+        'map' => 'application/json',
+    ];
+
+    header('Content-Type: ' . ($tipos[$extension] ?? 'application/octet-stream'));
+    header('Content-Length: ' . (string) filesize($archivo));
+    header('Cache-Control: public, max-age=86400');
+    readfile($archivo);
+    exit;
 }
 
 function frente_publico(): string
@@ -154,4 +211,14 @@ function vista_panel(string $nombre, array $datos = []): void
     require raiz() . '/app/Vistas/layout/inicio.php';
     require raiz() . '/app/Vistas/' . $nombre . '.php';
     require raiz() . '/app/Vistas/layout/fin.php';
+}
+
+if (ruta_asset_solicitada() === null && session_status() !== PHP_SESSION_ACTIVE) {
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
 }
