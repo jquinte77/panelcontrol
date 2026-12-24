@@ -10,7 +10,7 @@ $clase = static function (string $campo) use ($errores): string {
     return isset($errores[$campo]) ? ' is-invalid' : '';
 };
 ?>
-<form method="post" action="<?= e(url_app($accion)) ?>" novalidate>
+<form method="post" action="<?= e(url_app($accion)) ?>" class="formulario-plan" novalidate>
     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
     <?php if (!empty($plan['id'])): ?>
         <input type="hidden" name="id" value="<?= (int) $plan['id'] ?>">
@@ -19,7 +19,7 @@ $clase = static function (string $campo) use ($errores): string {
     <div class="row g-2">
         <div class="col-md-6">
             <label class="form-label" for="cliente_id">Cliente</label>
-            <select class="form-select form-select-sm<?= $clase('cliente_id') ?>" id="cliente_id" name="cliente_id" required autofocus>
+            <select class="form-select form-select-sm combo-cliente<?= $clase('cliente_id') ?>" id="cliente_id" name="cliente_id" required autofocus>
                 <option value="">Selecciona un cliente</option>
                 <?php foreach ($clientes as $clienteOpcion): ?>
                     <option value="<?= (int) $clienteOpcion['id'] ?>" <?= (string) $clienteOpcion['id'] === $valor('cliente_id') ? 'selected' : '' ?>>
@@ -64,7 +64,7 @@ $clase = static function (string $campo) use ($errores): string {
         </div>
         <div class="col-md-3">
             <label class="form-label" for="moneda">Moneda</label>
-            <select class="form-select form-select-sm<?= $clase('moneda') ?>" id="moneda" name="moneda" required>
+            <select class="form-select form-select-sm combo-moneda<?= $clase('moneda') ?>" id="moneda" name="moneda" required>
                 <?php foreach (plan_monedas() as $codigo => $etiqueta): ?>
                     <option value="<?= e($codigo) ?>" <?= $valor('moneda') === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
                 <?php endforeach; ?>
@@ -75,7 +75,7 @@ $clase = static function (string $campo) use ($errores): string {
         </div>
         <div class="col-md-3">
             <label class="form-label" for="periodicidad">Periodicidad</label>
-            <select class="form-select form-select-sm<?= $clase('periodicidad') ?>" id="periodicidad" name="periodicidad" required>
+            <select class="form-select form-select-sm combo-periodicidad<?= $clase('periodicidad') ?>" id="periodicidad" name="periodicidad" required>
                 <?php foreach (plan_periodicidades() as $codigo => $etiqueta): ?>
                     <option value="<?= e($codigo) ?>" <?= $valor('periodicidad') === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
                 <?php endforeach; ?>
@@ -135,7 +135,7 @@ $clase = static function (string $campo) use ($errores): string {
         </div>
         <div class="col-md-3">
             <label class="form-label" for="estado">Estado</label>
-            <select class="form-select form-select-sm<?= $clase('estado') ?>" id="estado" name="estado" required>
+            <select class="form-select form-select-sm combo-estado<?= $clase('estado') ?>" id="estado" name="estado" required>
                 <?php foreach (plan_estados() as $codigo => $etiqueta): ?>
                     <option value="<?= e($codigo) ?>" <?= $valor('estado') === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
                 <?php endforeach; ?>

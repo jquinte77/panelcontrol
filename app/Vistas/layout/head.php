@@ -32,4 +32,4 @@
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/overlayscrollbars/styles/overlayscrollbars.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/adminlte/css/adminlte.min.css')) ?>">
-    <link rel="stylesheet" href="<?= e(asset('assets/css/styles.css')) ?>?v=compact7">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/styles.css')) ?>?v=compact8">

@@ -166,6 +166,23 @@
     width: 8.1rem;
 }
 
+.formulario-plan .combo-cliente {
+    width: 100%;
+    max-width: 28rem;
+}
+
+.formulario-plan .combo-moneda {
+    width: 9.6rem;
+}
+
+.formulario-plan .combo-periodicidad {
+    width: 8.6rem;
+}
+
+.formulario-plan .combo-estado {
+    width: 8.4rem;
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,
