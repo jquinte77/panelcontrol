@@ -22,9 +22,9 @@
                                 <dt class="col-sm-3">Saldo</dt>
                                 <dd class="col-sm-9"><?= e(plan_formato_monto((string) $saldo, (string) $cobro['moneda'])) ?></dd>
                                 <dt class="col-sm-3">Fecha de aviso</dt>
-                                <dd class="col-sm-9"><?= e((string) $cobro['fecha_aviso']) ?></dd>
+                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cobro['fecha_aviso'])) ?></dd>
                                 <dt class="col-sm-3">Vencimiento</dt>
-                                <dd class="col-sm-9"><?= e((string) $cobro['fecha_vencimiento']) ?></dd>
+                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cobro['fecha_vencimiento'])) ?></dd>
                                 <dt class="col-sm-3">Estado</dt>
                                 <dd class="col-sm-9">
                                     <span class="badge <?= e(cobro_clase_estado((string) $cobro['estado'])) ?>">
@@ -32,7 +32,7 @@
                                     </span>
                                 </dd>
                                 <dt class="col-sm-3">Solicitud enviada</dt>
-                                <dd class="col-sm-9"><?= e($cobro['fecha_solicitud'] ?: 'Todavía no') ?></dd>
+                                <dd class="col-sm-9"><?= e($cobro['fecha_solicitud'] ? formato_fecha((string) $cobro['fecha_solicitud'], true) : 'Todavía no') ?></dd>
                                 <dt class="col-sm-3">Destinatario</dt>
                                 <dd class="col-sm-9"><?= e($cobro['destinatario_aviso'] ?: '—') ?></dd>
                                 <dt class="col-sm-3">Asunto</dt>
@@ -80,7 +80,7 @@
                                 <div class="row g-2">
                                     <div class="col-md-3">
                                         <label class="form-label" for="fecha_pago">Fecha</label>
-                                        <input type="date" class="form-control form-control-sm<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e($pago['fecha_pago']) ?>" required>
+                                        <input type="text" class="form-control form-control-sm<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" required>
                                         <?php if (isset($errores['fecha_pago'])): ?>
                                             <div class="invalid-feedback"><?= e($errores['fecha_pago']) ?></div>
                                         <?php endif; ?>
@@ -109,7 +109,7 @@
                                             <option value="">Sin factura todavía</option>
                                             <?php foreach ($facturas as $factura): ?>
                                                 <option value="<?= (int) $factura['id'] ?>" <?= (string) $factura['id'] === (string) $pago['factura_id'] ? 'selected' : '' ?>>
-                                                    <?= e($factura['serie_numero'] . ' · ' . $factura['fecha_emision']) ?>
+                                                    <?= e($factura['serie_numero'] . ' · ' . formato_fecha((string) $factura['fecha_emision'])) ?>
                                                 </option>
                                             <?php endforeach; ?>
                                         </select>
@@ -156,7 +156,7 @@
                                     <?php else: ?>
                                         <?php foreach ($pagos as $pagoFila): ?>
                                             <tr>
-                                                <td><?= e((string) $pagoFila['fecha_pago']) ?></td>
+                                                <td><?= e(formato_fecha((string) $pagoFila['fecha_pago'])) ?></td>
                                                 <td><?= e(plan_formato_monto((string) $pagoFila['monto'], (string) $cobro['moneda'])) ?></td>
                                                 <td><?= e(cobro_etiqueta_medio((string) $pagoFila['medio_pago'])) ?></td>
                                                 <td>
@@ -198,7 +198,7 @@
                                     <?php else: ?>
                                         <?php foreach ($avisos as $aviso): ?>
                                             <tr>
-                                                <td><?= e((string) $aviso['created_at']) ?></td>
+                                                <td><?= e(formato_fecha((string) $aviso['created_at'], true)) ?></td>
                                                 <td><?= e(cobro_tipos_aviso()[$aviso['tipo']] ?? $aviso['tipo']) ?></td>
                                                 <td><?= e($aviso['destinatario'] ?: '—') ?></td>
                                                 <td><?= e((string) $aviso['asunto']) ?></td>

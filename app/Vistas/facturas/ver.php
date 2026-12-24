@@ -16,7 +16,7 @@
                                     </tr>
                                     <tr>
                                         <th>Fecha</th>
-                                        <td><?= e((string) $factura['fecha_emision']) ?> <?= e((string) ($factura['hora_emision'] ?? '')) ?></td>
+                                        <td><?= e(formato_fecha((string) $factura['fecha_emision'])) ?> <?= e((string) ($factura['hora_emision'] ?? '')) ?></td>
                                         <th>Moneda</th>
                                         <td><?= e((string) $factura['moneda']) ?></td>
                                     </tr>

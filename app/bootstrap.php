@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+date_default_timezone_set('America/Lima');
+
 function raiz(): string
 {
     return dirname(__DIR__);
@@ -151,6 +153,44 @@ function db(): PDO
 function e(?string $value): string
 {
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+
+function formato_fecha(?string $fecha, bool $conHora = false): string
+{
+    $fecha = trim((string) $fecha);
+    if ($fecha === '') {
+        return '';
+    }
+
+    $dt = date_create_immutable($fecha);
+    if ($dt === false) {
+        return $fecha;
+    }
+
+    if ($conHora && preg_match('/\d{2}:\d{2}/', $fecha) === 1) {
+        return $dt->format('d/m/Y H:i:s');
+    }
+
+    return $dt->format('d/m/Y');
+}
+
+function fecha_a_iso(string $fecha): string
+{
+    $fecha = trim($fecha);
+    if ($fecha === '') {
+        return '';
+    }
+
+    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) === 1) {
+        return $fecha;
+    }
+
+    $dt = DateTimeImmutable::createFromFormat('d/m/Y', $fecha);
+    if ($dt instanceof DateTimeImmutable && $dt->format('d/m/Y') === $fecha) {
+        return $dt->format('Y-m-d');
+    }
+
+    return $fecha;
 }
 
 function csrf_token(): string

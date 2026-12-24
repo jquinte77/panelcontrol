@@ -21,9 +21,9 @@
                                 <dt class="col-sm-3">Correo</dt>
                                 <dd class="col-sm-9"><?= e($cliente['correo'] ?: '—') ?></dd>
                                 <dt class="col-sm-3">Registrado</dt>
-                                <dd class="col-sm-9"><?= e((string) $cliente['created_at']) ?></dd>
+                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cliente['created_at'], true)) ?></dd>
                                 <dt class="col-sm-3">Actualizado</dt>
-                                <dd class="col-sm-9"><?= e((string) $cliente['updated_at']) ?></dd>
+                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cliente['updated_at'], true)) ?></dd>
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
@@ -70,7 +70,7 @@
                                                 <td><?= e(plan_formato_monto((string) $planCliente['monto'], (string) $planCliente['moneda'])) ?></td>
                                                 <td><?= e(plan_etiqueta_periodicidad((string) $planCliente['periodicidad'])) ?></td>
                                                 <td>Día <?= (int) $planCliente['dia_vencimiento'] ?></td>
-                                                <td><?= e((string) $planCliente['fecha_inicio']) ?></td>
+                                                <td><?= e(formato_fecha((string) $planCliente['fecha_inicio'])) ?></td>
                                                 <td><?= (int) $planCliente['dias_aviso'] ?> días</td>
                                                 <td>
                                                     <span class="badge <?= e(plan_clase_estado((string) $planCliente['estado'])) ?>">
@@ -122,7 +122,7 @@
                                                 <td><?= e($cobroCliente['periodo_etiqueta']) ?></td>
                                                 <td><?= e(plan_formato_monto((string) $cobroCliente['monto'], (string) $cobroCliente['moneda'])) ?></td>
                                                 <td><?= e(plan_formato_monto((string) cobro_saldo($cobroCliente), (string) $cobroCliente['moneda'])) ?></td>
-                                                <td><?= e((string) $cobroCliente['fecha_vencimiento']) ?></td>
+                                                <td><?= e(formato_fecha((string) $cobroCliente['fecha_vencimiento'])) ?></td>
                                                 <td>
                                                     <span class="badge <?= e(cobro_clase_estado((string) $cobroCliente['estado'])) ?>">
                                                         <?= e(cobro_etiqueta_estado((string) $cobroCliente['estado'])) ?>

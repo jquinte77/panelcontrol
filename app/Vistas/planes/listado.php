@@ -71,7 +71,7 @@
                                                 <td><?= e(plan_formato_monto((string) $plan['monto'], (string) $plan['moneda'])) ?></td>
                                                 <td><?= e(plan_etiqueta_periodicidad((string) $plan['periodicidad'])) ?></td>
                                                 <td>Día <?= (int) $plan['dia_vencimiento'] ?></td>
-                                                <td><?= e((string) $plan['fecha_inicio']) ?></td>
+                                                <td><?= e(formato_fecha((string) $plan['fecha_inicio'])) ?></td>
                                                 <td><?= (int) $plan['dias_aviso'] ?> días</td>
                                                 <td>
                                                     <span class="badge <?= e(plan_clase_estado((string) $plan['estado'])) ?>">

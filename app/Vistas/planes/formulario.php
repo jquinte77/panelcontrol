@@ -103,11 +103,13 @@ $clase = static function (string $campo) use ($errores): string {
         <div class="col-md-3">
             <label class="form-label" for="fecha_inicio">Fecha de inicio</label>
             <input
-                type="date"
+                type="text"
                 class="form-control form-control-sm<?= $clase('fecha_inicio') ?>"
                 id="fecha_inicio"
                 name="fecha_inicio"
-                value="<?= e($valor('fecha_inicio')) ?>"
+                value="<?= e(formato_fecha($valor('fecha_inicio'))) ?>"
+                placeholder="dd/mm/yyyy"
+                maxlength="10"
                 required
             >
             <?php if (isset($errores['fecha_inicio'])): ?>

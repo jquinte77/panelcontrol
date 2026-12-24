@@ -259,7 +259,7 @@ function cobro_pago_desde_post(): array
     }
 
     return [
-        'fecha_pago' => trim((string) ($_POST['fecha_pago'] ?? '')),
+        'fecha_pago' => fecha_a_iso(trim((string) ($_POST['fecha_pago'] ?? ''))),
         'monto' => $monto,
         'medio_pago' => trim((string) ($_POST['medio_pago'] ?? '')),
         'factura_id' => (string) ((int) ($_POST['factura_id'] ?? 0)),

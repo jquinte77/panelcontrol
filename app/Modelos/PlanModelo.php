@@ -107,7 +107,7 @@ function plan_desde_post(): array
         'moneda' => strtoupper(trim((string) ($_POST['moneda'] ?? 'PEN'))),
         'periodicidad' => trim((string) ($_POST['periodicidad'] ?? '')),
         'dia_vencimiento' => trim((string) ($_POST['dia_vencimiento'] ?? '')),
-        'fecha_inicio' => trim((string) ($_POST['fecha_inicio'] ?? '')),
+        'fecha_inicio' => fecha_a_iso(trim((string) ($_POST['fecha_inicio'] ?? ''))),
         'dias_aviso' => trim((string) ($_POST['dias_aviso'] ?? '')),
         'estado' => trim((string) ($_POST['estado'] ?? '')),
     ];

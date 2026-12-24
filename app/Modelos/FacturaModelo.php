@@ -70,13 +70,23 @@ function factura_tipo_nombre(string $tipo): string
     };
 }
 
-function factura_listar(string $busqueda = ''): array
+function factura_listar(string $busqueda = '', int $anio = 0, int $mes = 0): array
 {
     $sql = 'SELECT id, tipo_documento, serie_numero, fecha_emision, cliente_documento,
                    cliente_razon_social, moneda, total, archivo_zip
             FROM facturas
             WHERE emisor_ruc = :emisor';
     $params = ['emisor' => factura_ruc_emisor()];
+
+    if ($anio > 0) {
+        $sql .= ' AND YEAR(fecha_emision) = :anio';
+        $params['anio'] = $anio;
+    }
+
+    if ($mes >= 1 && $mes <= 12) {
+        $sql .= ' AND MONTH(fecha_emision) = :mes';
+        $params['mes'] = $mes;
+    }
 
     if ($busqueda !== '') {
         $sql .= ' AND (serie_numero LIKE :q_serie
@@ -95,6 +105,44 @@ function factura_listar(string $busqueda = ''): array
     $stmt->execute($params);
 
     return $stmt->fetchAll();
+}
+
+function factura_anios_disponibles(): array
+{
+    $anioActual = (int) date('Y');
+    $stmt = db()->prepare(
+        'SELECT DISTINCT YEAR(fecha_emision) AS anio
+         FROM facturas
+         WHERE emisor_ruc = :emisor
+         ORDER BY anio DESC'
+    );
+    $stmt->execute(['emisor' => factura_ruc_emisor()]);
+    $anios = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+
+    if (!in_array($anioActual, $anios, true)) {
+        $anios[] = $anioActual;
+        rsort($anios);
+    }
+
+    return $anios;
+}
+
+function factura_meses(): array
+{
+    return [
+        1 => 'Enero',
+        2 => 'Febrero',
+        3 => 'Marzo',
+        4 => 'Abril',
+        5 => 'Mayo',
+        6 => 'Junio',
+        7 => 'Julio',
+        8 => 'Agosto',
+        9 => 'Septiembre',
+        10 => 'Octubre',
+        11 => 'Noviembre',
+        12 => 'Diciembre',
+    ];
 }
 
 function factura_por_id(int $id): ?array

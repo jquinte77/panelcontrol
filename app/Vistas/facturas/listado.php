@@ -33,10 +33,30 @@
                             <h3 class="card-title">Facturas cargadas</h3>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('facturas.php')) ?>">
+                            <form class="row g-2 align-items-end" method="get" action="<?= e(url_app('facturas.php')) ?>">
                                 <input type="hidden" name="ruta" value="facturas.php">
-                                <div class="col-md-8 col-lg-6">
-                                    <label class="visually-hidden" for="q">Buscar</label>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label" for="anio">Año</label>
+                                    <select class="form-select form-select-sm" id="anio" name="anio">
+                                        <?php foreach ($anios as $anioOpcion): ?>
+                                            <option value="<?= (int) $anioOpcion ?>" <?= (int) $anioOpcion === (int) $anio ? 'selected' : '' ?>>
+                                                <?= (int) $anioOpcion ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label" for="mes">Mes</label>
+                                    <select class="form-select form-select-sm" id="mes" name="mes">
+                                        <?php foreach ($meses as $mesNumero => $mesNombre): ?>
+                                            <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>
+                                                <?= e($mesNombre) ?>
+                                            </option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-md-5 col-lg-4">
+                                    <label class="form-label" for="q">Buscar</label>
                                     <input
                                         type="search"
                                         class="form-control form-control-sm"
@@ -47,9 +67,9 @@
                                     >
                                 </div>
                                 <div class="col-auto">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Buscar</button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">Filtrar</button>
                                 </div>
-                                <?php if ($busqueda !== ''): ?>
+                                <?php if ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')): ?>
                                     <div class="col-auto">
                                         <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
                                     </div>
@@ -72,7 +92,7 @@
                                     <?php if ($facturas === []): ?>
                                         <tr>
                                             <td colspan="6" class="text-center text-secondary py-2">
-                                                <?= $busqueda === '' ? 'Aún no hay facturas cargadas.' : 'No hay facturas que coincidan con la búsqueda.' ?>
+                                                <?= $busqueda === '' ? 'No hay facturas cargadas en el mes y año seleccionados.' : 'No hay facturas que coincidan con los filtros.' ?>
                                             </td>
                                         </tr>
                                     <?php else: ?>
@@ -83,7 +103,7 @@
                                             $detalleId = 'detalle-factura-' . $facturaId;
                                             ?>
                                             <tr>
-                                                <td class="col-fecha"><?= e((string) $factura['fecha_emision']) ?></td>
+                                                <td class="col-fecha"><?= e(formato_fecha((string) $factura['fecha_emision'])) ?></td>
                                                 <td><?= e((string) $factura['serie_numero']) ?></td>
                                                 <td><?= e((string) $factura['cliente_razon_social']) ?></td>
                                                 <td><?= e((string) $factura['cliente_documento']) ?></td>

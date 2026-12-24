@@ -50,13 +50,31 @@ final class FacturaControlador
         }
 
         $busqueda = trim((string) ($_GET['q'] ?? ''));
-        $facturas = factura_listar($busqueda);
+        $anioActual = (int) date('Y');
+        $mesActual = (int) date('n');
+        $anio = (int) ($_GET['anio'] ?? $anioActual);
+        $mes = (int) ($_GET['mes'] ?? $mesActual);
+        $anios = factura_anios_disponibles();
+
+        if (!in_array($anio, $anios, true)) {
+            $anio = $anioActual;
+        }
+
+        if ($mes < 1 || $mes > 12) {
+            $mes = $mesActual;
+        }
+
+        $facturas = factura_listar($busqueda, $anio, $mes);
 
         vista_panel('facturas/listado', [
             'usuario' => $usuario,
             'tituloPagina' => 'Facturas ZIP',
             'subtituloPagina' => 'Sube uno o varios ZIP y lee el XML de cada factura',
             'busqueda' => $busqueda,
+            'anio' => $anio,
+            'mes' => $mes,
+            'anios' => $anios,
+            'meses' => factura_meses(),
             'facturas' => $facturas,
             'itemsPorFactura' => factura_items_de_listado($facturas),
         ]);

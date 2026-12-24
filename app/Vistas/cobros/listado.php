@@ -12,7 +12,7 @@
                             <p class="mb-0 text-secondary">
                                 El cron genera el periodo y envía el aviso. También corre al abrir el panel o con Ejecutar ahora.
                                 <?php if ($ultimoProceso !== null): ?>
-                                    Última ejecución: <?= e((string) $ultimoProceso['created_at']) ?>
+                                    Última ejecución: <?= e(formato_fecha((string) $ultimoProceso['created_at'], true)) ?>
                                     (<?= e((string) $ultimoProceso['origen']) ?>).
                                     <?= e((string) $ultimoProceso['detalle']) ?>
                                 <?php else: ?>
@@ -90,8 +90,8 @@
                                                 <td><?= e($cobro['periodo_etiqueta']) ?></td>
                                                 <td><?= e(plan_formato_monto((string) $cobro['monto'], (string) $cobro['moneda'])) ?></td>
                                                 <td><?= e(plan_formato_monto((string) cobro_saldo($cobro), (string) $cobro['moneda'])) ?></td>
-                                                <td><?= e((string) $cobro['fecha_aviso']) ?></td>
-                                                <td><?= e((string) $cobro['fecha_vencimiento']) ?></td>
+                                                <td><?= e(formato_fecha((string) $cobro['fecha_aviso'])) ?></td>
+                                                <td><?= e(formato_fecha((string) $cobro['fecha_vencimiento'])) ?></td>
                                                 <td>
                                                     <span class="badge <?= e(cobro_clase_estado((string) $cobro['estado'])) ?>">
                                                         <?= e(cobro_etiqueta_estado((string) $cobro['estado'])) ?>
