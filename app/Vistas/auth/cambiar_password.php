@@ -34,7 +34,6 @@ $clase = static function (string $campo) use ($errores): string {
                         <div class="invalid-feedback"><?= e($errores['password_actual']) ?></div>
                     <?php endif; ?>
                 </div>
-                <div class="col-md-6 d-none d-md-block"></div>
                 <div class="col-md-6">
                     <label class="form-label" for="password_nueva">Nueva contraseña</label>
                     <input

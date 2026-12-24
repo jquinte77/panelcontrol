@@ -11,28 +11,36 @@ require_once __DIR__ . '/Controladores/FacturaControlador.php';
 require_once __DIR__ . '/Controladores/CobroControlador.php';
 require_once __DIR__ . '/Controladores/RucControlador.php';
 
-$uri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/';
-$scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
-$base = preg_replace('#/public$#', '', $scriptDir) ?: '';
+function ruta_solicitada(): string
+{
+    $pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? $_SERVER['ORIG_PATH_INFO'] ?? ''), '/');
+    if ($pathInfo !== '') {
+        return basename($pathInfo);
+    }
 
-if ($base !== '' && str_starts_with($uri, $base)) {
-    $uri = substr($uri, strlen($base));
+    $rutaQuery = trim((string) ($_GET['ruta'] ?? ''));
+    if ($rutaQuery !== '') {
+        return basename($rutaQuery);
+    }
+
+    $uri = parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH) ?? '/';
+    $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+    $base = preg_replace('#/public$#', '', $scriptDir) ?: '';
+
+    if ($base !== '' && str_starts_with($uri, $base)) {
+        $uri = substr($uri, strlen($base));
+    }
+
+    $uri = trim(str_replace('\\', '/', $uri), '/');
+
+    if ($uri === '' || $uri === 'index.php' || $uri === 'public' || $uri === 'public/index.php') {
+        return 'index.php';
+    }
+
+    return basename($uri);
 }
 
-$uri = trim($uri, '/');
-$pathInfo = trim((string) ($_SERVER['PATH_INFO'] ?? $_SERVER['ORIG_PATH_INFO'] ?? ''), '/');
-$rutaQuery = trim((string) ($_GET['ruta'] ?? ''));
-
-if ($pathInfo !== '') {
-    $ruta = basename($pathInfo);
-} elseif ($rutaQuery !== '') {
-    $ruta = basename($rutaQuery);
-} elseif ($uri === '' || $uri === 'index.php' || $uri === 'public' || $uri === 'public/index.php') {
-    $ruta = 'index.php';
-} else {
-    $ruta = basename($uri);
-}
-
+$ruta = ruta_solicitada();
 $GLOBALS['rutaActual'] = $ruta;
 
 $mapa = [

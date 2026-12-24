@@ -4,7 +4,7 @@
     <title>Iniciar sesión | Panel de control</title>
     <?php require dirname(__DIR__) . '/layout/head.php'; ?>
 </head>
-<body class="login-page bg-body-secondary">
+<body class="login-page bg-body-secondary vista-compacta">
     <main class="login-box">
         <div class="login-logo">
             <a href="<?= e(url_app('login.php')) ?>"><b>Sayge</b> Perú</a>

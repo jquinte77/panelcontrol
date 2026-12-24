@@ -16,7 +16,7 @@
                                         multiple
                                         required
                                     >
-                                    <div class="form-text">Puedes elegir varios ZIP. El XML se lee dentro de cada ZIP, sin descomprimirlo, y el RUC del emisor debe ser <?= e(factura_ruc_emisor()) ?>.</div>
+                                    <div class="form-text">Varios ZIP. Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>.</div>
                                 </div>
                                 <div class="col-auto">
                                     <button type="submit" class="btn btn-primary btn-sm">

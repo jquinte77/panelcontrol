@@ -8,7 +8,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small">
+                            <dl class="row mb-0 small ficha-datos">
                                 <dt class="col-sm-3">Cliente</dt>
                                 <dd class="col-sm-9">
                                     <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $plan['cliente_id'])) ?>"><?= e($plan['razon_social']) ?></a>

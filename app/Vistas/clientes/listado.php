@@ -31,7 +31,7 @@
                             </form>
                         </div>
                         <div class="card-body table-responsive p-0">
-                            <table class="table table-sm table-hover table-striped align-middle mb-0">
+                            <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-clientes">
                                 <thead>
                                     <tr>
                                         <th>RUC</th>
@@ -96,8 +96,8 @@
                                         <p class="mb-0">¿Eliminar a <strong id="eliminarNombre"></strong>? Esta acción no se puede deshacer.</p>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
                                     </div>
                                 </form>
                             </div>

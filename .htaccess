@@ -5,14 +5,15 @@ RewriteEngine On
 RewriteRule ^(app|config|sql|cron|uploads)(/|$) - [F,L]
 RewriteRule ^assets/(.*)$ public/assets/$1 [L]
 
-RewriteRule ^(login|logout|cambiar_password|clientes|cliente_form|cliente_ver|cliente_eliminar|consultar_ruc|planes|plan_form|plan_ver|facturas|factura_ver|pagos|cobro_ver|proceso_cobros)\.php$ public/index.php/$1.php [L,QSA]
-RewriteRule ^public/(login|logout|cambiar_password|clientes|cliente_form|cliente_ver|cliente_eliminar|consultar_ruc|planes|plan_form|plan_ver|facturas|factura_ver|pagos|cobro_ver|proceso_cobros)\.php$ public/index.php/$1.php [L,QSA]
-
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-RewriteRule ^public/index\.php$ - [L]
-RewriteRule ^ public/index.php [L,QSA]
+RewriteRule ^$ public/index.php [L,QSA]
+RewriteRule ^index\.php$ public/index.php [L,QSA]
+RewriteRule ^public/?$ public/index.php [L,QSA]
+RewriteRule ^public/index\.php(?:/(.*))?$ - [L]
+RewriteRule ^public/(.+)$ public/index.php/$1 [L,QSA]
+RewriteRule ^(.+)$ public/index.php/$1 [L,QSA]
 
 <FilesMatch "\.(sql|env|ini|log)$">
     Require all denied

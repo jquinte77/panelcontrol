@@ -3,7 +3,7 @@
                             <h3 class="card-title">Datos del cobro</h3>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small">
+                            <dl class="row mb-0 small ficha-datos">
                                 <dt class="col-sm-3">Cliente</dt>
                                 <dd class="col-sm-9">
                                     <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $cobro['cliente_id'])) ?>"><?= e($cobro['razon_social']) ?></a>

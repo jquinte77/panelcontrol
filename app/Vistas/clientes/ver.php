@@ -11,7 +11,7 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small">
+                            <dl class="row mb-0 small ficha-datos">
                                 <dt class="col-sm-3">RUC</dt>
                                 <dd class="col-sm-9"><?= e($cliente['ruc']) ?></dd>
                                 <dt class="col-sm-3">Razón social</dt>
@@ -155,8 +155,8 @@
                                         <p class="mb-0">¿Eliminar a <strong><?= e($cliente['razon_social']) ?></strong>?</p>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                                        <button type="submit" class="btn btn-danger">Eliminar</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
                                     </div>
                                 </form>
                             </div>

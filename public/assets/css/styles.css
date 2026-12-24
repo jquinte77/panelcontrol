@@ -59,75 +59,93 @@
     overflow: visible;
 }
 
-.vista-compacta .app-header {
-    min-height: 2.4rem;
+.vista-compacta {
+    --bs-body-font-size: 0.84rem;
+    font-size: 0.84rem;
+}
+
+.vista-compacta .app-header,
+.vista-compacta .app-header.navbar {
+    min-height: 2.15rem;
+    padding-top: 0.1rem;
+    padding-bottom: 0.1rem;
 }
 
 .vista-compacta .app-header .nav-link,
 .vista-compacta .app-header .navbar-nav .nav-link {
-    padding-top: 0.3rem;
-    padding-bottom: 0.3rem;
+    padding-top: 0.22rem;
+    padding-bottom: 0.22rem;
 }
 
 .vista-compacta .sidebar-brand {
-    height: 2.5rem;
+    height: 2.25rem;
 }
 
 .vista-compacta .app-content-header {
-    padding: 0.4rem 0 0.2rem;
+    padding: 0.28rem 0 0.12rem;
 }
 
 .vista-compacta .app-content-header h3 {
-    font-size: 1.05rem;
+    font-size: 0.98rem;
     line-height: 1.15;
 }
 
 .vista-compacta .app-content-header p {
-    font-size: 0.8rem;
-    margin-top: 0.1rem !important;
+    font-size: 0.75rem;
+    margin-top: 0.05rem !important;
 }
 
 .vista-compacta .app-content-header .breadcrumb {
     margin-bottom: 0;
     padding: 0;
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     line-height: 1.15;
 }
 
 .vista-compacta .app-content {
-    padding-top: 0.4rem;
-    padding-bottom: 0.5rem;
+    padding-top: 0.28rem;
+    padding-bottom: 0.35rem;
+}
+
+.vista-compacta .app-content .container-fluid,
+.vista-compacta .app-content-header .container-fluid {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
 }
 
 .vista-compacta .app-footer {
-    padding: 0.35rem 1rem;
-    font-size: 0.8rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
 }
 
 .vista-compacta .card {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.45rem;
 }
 
 .vista-compacta .card-header,
 .vista-compacta .card-body,
 .vista-compacta .card-footer {
-    padding: 0.4rem 0.7rem;
+    padding: 0.32rem 0.55rem;
 }
 
 .vista-compacta .card-title {
-    font-size: 0.95rem;
+    font-size: 0.88rem;
     line-height: 1.15;
 }
 
+.vista-compacta .card-tools .btn {
+    padding: 0.12rem 0.4rem;
+}
+
 .vista-compacta .form-label {
-    margin-bottom: 0.1rem;
-    font-size: 0.82rem;
+    margin-bottom: 0.08rem;
+    font-size: 0.78rem;
     line-height: 1.1;
 }
 
 .vista-compacta .form-text {
-    margin-top: 0.15rem;
-    font-size: 0.75rem;
+    margin-top: 0.1rem;
+    font-size: 0.72rem;
 }
 
 .vista-compacta .form-control,
@@ -137,21 +155,72 @@
     min-height: 0;
 }
 
+.vista-compacta .form-control-sm,
+.vista-compacta .form-select-sm,
+.vista-compacta .input-group-sm > .form-control,
+.vista-compacta .input-group-sm > .form-select,
+.vista-compacta .input-group-sm > .input-group-text,
+.vista-compacta .input-group-sm > .btn {
+    padding-top: 0.16rem;
+    padding-bottom: 0.16rem;
+    font-size: 0.8rem;
+}
+
+.vista-compacta .btn-sm {
+    padding: 0.14rem 0.42rem;
+    font-size: 0.78rem;
+}
+
 .vista-compacta .alert {
-    padding: 0.4rem 0.7rem;
-    margin-bottom: 0.5rem;
+    padding: 0.28rem 0.55rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.8rem;
+}
+
+.vista-compacta .table {
+    font-size: 0.8rem;
 }
 
 .vista-compacta .table > :not(caption) > * > * {
-    padding: 0.22rem 0.5rem;
-    line-height: 1.2;
+    padding: 0.16rem 0.4rem;
+    line-height: 1.15;
     vertical-align: middle;
 }
 
+.vista-compacta .badge {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 0.18em 0.4em;
+}
+
+.vista-compacta .modal-header,
+.vista-compacta .modal-body,
+.vista-compacta .modal-footer {
+    padding: 0.5rem 0.7rem;
+}
+
+.vista-compacta .modal-title {
+    font-size: 0.95rem;
+}
+
+.vista-compacta .invalid-feedback {
+    font-size: 0.74rem;
+}
+
+.vista-compacta .tabla-clientes,
 .vista-compacta .tabla-facturas,
 .vista-compacta .tabla-planes,
 .vista-compacta .tabla-cobros {
     font-size: calc(1em - 1pt);
+}
+
+.vista-compacta .tabla-clientes > :not(caption) > * > * {
+    white-space: nowrap;
+}
+
+.vista-compacta .tabla-clientes .btn {
+    padding: 0.08rem 0.32rem;
+    line-height: 1.1;
 }
 
 .vista-compacta .tabla-cobros > :not(caption) > * > * {
@@ -215,55 +284,80 @@
 }
 
 .vista-compacta .small-box {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.45rem;
 }
 
 .vista-compacta .small-box .inner {
-    padding: 8px 10px 4px;
+    padding: 6px 8px 3px;
 }
 
 .vista-compacta .small-box h3 {
-    font-size: 1.45rem;
+    font-size: 1.25rem;
     margin-bottom: 0;
 }
 
 .vista-compacta .small-box p {
     margin-bottom: 0;
-    font-size: 0.85rem;
+    font-size: 0.78rem;
 }
 
 .vista-compacta .small-box .small-box-icon {
-    font-size: 2.4rem;
-    top: 8px;
+    font-size: 2rem;
+    top: 6px;
 }
 
 .vista-compacta .small-box .small-box-footer {
-    padding: 0.2rem 0;
-    font-size: 0.8rem;
+    padding: 0.15rem 0;
+    font-size: 0.75rem;
 }
 
 .vista-compacta dl.row dt,
 .vista-compacta dl.row dd {
-    margin-bottom: 0.2rem;
-    padding-top: 0.1rem;
-    padding-bottom: 0.1rem;
+    margin-bottom: 0.12rem;
+    padding-top: 0.04rem;
+    padding-bottom: 0.04rem;
+}
+
+.vista-compacta .ficha-datos dt {
+    color: var(--bs-secondary-color);
+}
+
+@media (min-width: 992px) {
+    .vista-compacta dl.ficha-datos.row > dt.col-sm-3,
+    .vista-compacta dl.ficha-datos.row > dd.col-sm-9 {
+        flex: 0 0 auto;
+        max-width: none;
+    }
+
+    .vista-compacta dl.ficha-datos.row > dt.col-sm-3 {
+        width: 16%;
+    }
+
+    .vista-compacta dl.ficha-datos.row > dd.col-sm-9 {
+        width: 34%;
+    }
+}
+
+.login-page .login-box {
+    width: 320px;
 }
 
 .login-page .login-logo {
-    font-size: 1.6rem;
-    margin-bottom: 0.4rem;
+    font-size: 1.45rem;
+    margin-bottom: 0.3rem;
 }
 
 .login-page .login-card-body,
 .login-page .card-body {
-    padding: 0.9rem 1rem;
+    padding: 0.7rem 0.85rem;
 }
 
 .login-page .login-box-msg {
-    margin-bottom: 0.6rem;
+    margin-bottom: 0.45rem;
     padding: 0;
+    font-size: 0.82rem;
 }
 
 .login-page .input-group {
-    margin-bottom: 0.6rem !important;
+    margin-bottom: 0.45rem !important;
 }

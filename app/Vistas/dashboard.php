@@ -53,7 +53,7 @@
                         <div class="card-header">
                             <h3 class="card-title">Bienvenido, <?= e($usuario['nombre']) ?></h3>
                         </div>
-                        <div class="card-body">
-                            Desde este panel puedes controlar los clientes y el seguimiento de sus pagos recurrentes.
+                        <div class="card-body py-2">
+                            Control de clientes y seguimiento de pagos recurrentes.
                         </div>
                     </div>

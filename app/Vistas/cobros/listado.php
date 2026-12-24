@@ -9,14 +9,8 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <p class="mb-1">
-                                El aviso automático se realiza en <code>cron/cron_cobros.php</code>. Ese proceso genera el periodo pendiente y, cuando llega la fecha de aviso, envía el correo al cliente.
-                            </p>
-                            <p class="mb-1">
-                                El correo sale primero. Solo si el envío es correcto se guarda la fecha, el destinatario, el asunto y el estado avisado. Si el cliente no tiene correo o el envío falla, el cobro sigue pendiente de aviso.
-                            </p>
                             <p class="mb-0 text-secondary">
-                                También se ejecuta al abrir el panel, como respaldo, y se puede lanzar con Ejecutar ahora.
+                                El cron genera el periodo y envía el aviso. También corre al abrir el panel o con Ejecutar ahora.
                                 <?php if ($ultimoProceso !== null): ?>
                                     Última ejecución: <?= e((string) $ultimoProceso['created_at']) ?>
                                     (<?= e((string) $ultimoProceso['origen']) ?>).

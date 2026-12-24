@@ -156,7 +156,7 @@ $flash = flash_tomar();
                         <div class="col-sm-6">
                             <h3 class="mb-0"><?= e($tituloPagina) ?></h3>
                             <?php if ($subtituloPagina !== ''): ?>
-                                <p class="text-secondary mb-0"><?= e($subtituloPagina) ?></p>
+                                <p class="text-secondary mb-0 d-none d-md-block"><?= e($subtituloPagina) ?></p>
                             <?php endif; ?>
                         </div>
                         <div class="col-sm-6">
