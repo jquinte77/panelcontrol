@@ -53,15 +53,20 @@ final class FacturaControlador
         $anioActual = (int) date('Y');
         $mesActual = (int) date('n');
         $anio = (int) ($_GET['anio'] ?? $anioActual);
-        $mes = (int) ($_GET['mes'] ?? $mesActual);
+        $mesGet = $_GET['mes'] ?? null;
         $anios = factura_anios_disponibles();
 
         if (!in_array($anio, $anios, true)) {
             $anio = $anioActual;
         }
 
-        if ($mes < 1 || $mes > 12) {
+        if ($mesGet === null || $mesGet === '') {
             $mes = $mesActual;
+        } else {
+            $mes = (int) $mesGet;
+            if ($mes !== 0 && ($mes < 1 || $mes > 12)) {
+                $mes = $mesActual;
+            }
         }
 
         $facturas = factura_listar($busqueda, $anio, $mes);

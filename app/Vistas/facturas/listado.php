@@ -48,6 +48,7 @@
                                 <div class="col-6 col-md-2">
                                     <label class="form-label" for="mes">Mes</label>
                                     <select class="form-select form-select-sm" id="mes" name="mes">
+                                        <option value="0" <?= (int) $mes === 0 ? 'selected' : '' ?>>Todos</option>
                                         <?php foreach ($meses as $mesNumero => $mesNombre): ?>
                                             <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>
                                                 <?= e($mesNombre) ?>
@@ -92,7 +93,15 @@
                                     <?php if ($facturas === []): ?>
                                         <tr>
                                             <td colspan="6" class="text-center text-secondary py-2">
-                                                <?= $busqueda === '' ? 'No hay facturas cargadas en el mes y año seleccionados.' : 'No hay facturas que coincidan con los filtros.' ?>
+                                                <?php
+                                                if ($busqueda !== '') {
+                                                    echo 'No hay facturas que coincidan con los filtros.';
+                                                } elseif ((int) $mes === 0) {
+                                                    echo 'No hay facturas cargadas en el año seleccionado.';
+                                                } else {
+                                                    echo 'No hay facturas cargadas en el mes y año seleccionados.';
+                                                }
+                                                ?>
                                             </td>
                                         </tr>
                                     <?php else: ?>
