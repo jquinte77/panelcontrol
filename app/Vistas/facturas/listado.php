@@ -85,14 +85,15 @@
                                         <th>Serie-número</th>
                                         <th>Cliente</th>
                                         <th>Documento</th>
-                                        <th class="text-end">Total</th>
+                                        <th class="col-moneda">Moneda</th>
+                                        <th class="text-end col-importe">Importe</th>
                                         <th class="text-end">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php if ($facturas === []): ?>
                                         <tr>
-                                            <td colspan="6" class="text-center text-secondary py-2">
+                                            <td colspan="7" class="text-center text-secondary py-2">
                                                 <?php
                                                 if ($busqueda !== '') {
                                                     echo 'No hay facturas que coincidan con los filtros.';
@@ -116,7 +117,8 @@
                                                 <td><?= e((string) $factura['serie_numero']) ?></td>
                                                 <td><?= e((string) $factura['cliente_razon_social']) ?></td>
                                                 <td><?= e((string) $factura['cliente_documento']) ?></td>
-                                                <td class="text-end"><?= e(factura_monto($factura['total'], (string) $factura['moneda'])) ?></td>
+                                                <td class="col-moneda"><?= e((string) $factura['moneda']) ?></td>
+                                                <td class="text-end col-importe"><?= e(factura_importe($factura['total'])) ?></td>
                                                 <td class="text-end">
                                                     <button
                                                         type="button"
@@ -134,7 +136,7 @@
                                                 </td>
                                             </tr>
                                             <tr class="fila-detalle-factura d-none" id="<?= e($detalleId) ?>">
-                                                <td colspan="6">
+                                                <td colspan="7">
                                                     <?php if ($items === []): ?>
                                                         <div class="detalle-venta-vacio">Esta factura no tiene detalle de venta.</div>
                                                     <?php else: ?>

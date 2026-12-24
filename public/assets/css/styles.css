@@ -250,6 +250,19 @@
     width: 7.5rem;
 }
 
+.vista-compacta .tabla-facturas .col-moneda {
+    min-width: 4.6rem;
+    width: 4.6rem;
+    text-align: center;
+}
+
+.vista-compacta .tabla-facturas .col-importe {
+    min-width: 6.2rem;
+    width: 6.2rem;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 .vista-compacta .tabla-facturas .btn {
     padding: 0.1rem 0.35rem;
     line-height: 1.1;

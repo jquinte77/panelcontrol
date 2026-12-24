@@ -644,7 +644,12 @@ function factura_guardar_varios(?array $campo): array
     ];
 }
 
+function factura_importe(float|string|null $valor): string
+{
+    return number_format((float) $valor, 2, '.', ',');
+}
+
 function factura_monto(float|string|null $valor, string $moneda = 'PEN'): string
 {
-    return $moneda . ' ' . number_format((float) $valor, 2, '.', ',');
+    return $moneda . ' ' . factura_importe($valor);
 }
