@@ -17,6 +17,20 @@ function factura_normalizar_ruc(string $ruc): string
     return preg_replace('/\D+/', '', $ruc) ?? '';
 }
 
+function factura_normalizar_hora(?string $hora): ?string
+{
+    $hora = trim((string) $hora);
+    if ($hora === '') {
+        return null;
+    }
+
+    if (!preg_match('/^(\d{1,2}):(\d{2})(?::(\d{2}))?/', $hora, $partes)) {
+        return null;
+    }
+
+    return sprintf('%02d:%02d:%02d', (int) $partes[1], (int) $partes[2], (int) ($partes[3] ?? 0));
+}
+
 function factura_carpeta(): string
 {
     $carpeta = dirname(__DIR__, 2) . '/uploads/facturas';
@@ -326,7 +340,7 @@ function factura_leer_xml(string $contenido): array
             'tipo_documento' => str_pad($tipo !== '' ? $tipo : '01', 2, '0', STR_PAD_LEFT),
             'serie_numero' => $serieNumero,
             'fecha_emision' => $fecha,
-            'hora_emision' => factura_xml_valor($xml, '/*/cbc:IssueTime') ?: null,
+            'hora_emision' => factura_normalizar_hora(factura_xml_valor($xml, '/*/cbc:IssueTime')),
             'moneda' => factura_xml_valor($xml, '/*/cbc:DocumentCurrencyCode') ?: 'PEN',
             'forma_pago' => $formaPago !== '' ? $formaPago : null,
             'emisor_ruc' => $emisorId,
@@ -474,6 +488,7 @@ function factura_guardar_desde_zip(array $archivo): array
     } catch (Throwable $e) {
         $pdo->rollBack();
         @unlink($zipDestino);
+        error_log('Error al guardar factura ZIP: ' . $e->getMessage());
         return ['ok' => false, 'mensaje' => 'No se pudo guardar la factura en la base de datos.'];
     }
 
