@@ -35,9 +35,9 @@
                         <div class="card-body border-bottom">
                             <form class="row g-2 align-items-end" method="get" action="<?= e(url_app('facturas.php')) ?>">
                                 <input type="hidden" name="ruta" value="facturas.php">
-                                <div class="col-6 col-md-2">
+                                <div class="col-auto">
                                     <label class="form-label" for="anio">Año</label>
-                                    <select class="form-select form-select-sm" id="anio" name="anio">
+                                    <select class="form-select form-select-sm filtro-anio" id="anio" name="anio">
                                         <?php foreach ($anios as $anioOpcion): ?>
                                             <option value="<?= (int) $anioOpcion ?>" <?= (int) $anioOpcion === (int) $anio ? 'selected' : '' ?>>
                                                 <?= (int) $anioOpcion ?>
@@ -45,9 +45,9 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-2">
+                                <div class="col-auto">
                                     <label class="form-label" for="mes">Mes</label>
-                                    <select class="form-select form-select-sm" id="mes" name="mes">
+                                    <select class="form-select form-select-sm filtro-mes" id="mes" name="mes">
                                         <option value="0" <?= (int) $mes === 0 ? 'selected' : '' ?>>Todos</option>
                                         <?php foreach ($meses as $mesNumero => $mesNombre): ?>
                                             <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>

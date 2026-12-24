@@ -158,6 +158,14 @@
     flex: 0 0 auto;
 }
 
+.filtro-anio {
+    width: 5.4rem;
+}
+
+.filtro-mes {
+    width: 8.1rem;
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,
