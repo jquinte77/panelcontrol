@@ -101,7 +101,7 @@ function url_app(string $destino): string
     $destino = trim($destino);
 
     if ($destino === '' || $destino === 'index.php') {
-        return frente_publico();
+        return frente_publico() . '/';
     }
 
     $partes = parse_url($destino);
@@ -109,7 +109,7 @@ function url_app(string $destino): string
     $query = (string) ($partes['query'] ?? '');
 
     if ($ruta === '' || $ruta === 'index.php') {
-        $url = frente_publico();
+        $url = frente_publico() . '/';
     } else {
         $url = frente_publico() . '/' . $ruta;
     }

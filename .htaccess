@@ -8,13 +8,14 @@ RewriteRule ^(.*)$ https://panel.saygeperu1.com/$1 [R=301,L,NE]
 RewriteRule ^(app|config|sql|cron|uploads)(/|$) - [F,L]
 RewriteRule ^assets/(.*)$ public/index.php/assets/$1 [L]
 RewriteRule ^public/assets/(.*)$ public/index.php/assets/$1 [L]
+RewriteRule ^public/index\.php$ public/index.php/ [R=301,L]
 
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
-RewriteRule ^$ public/index.php [L,QSA]
-RewriteRule ^index\.php$ public/index.php [L,QSA]
-RewriteRule ^public/?$ public/index.php [L,QSA]
+RewriteRule ^$ public/index.php/ [L,QSA]
+RewriteRule ^index\.php$ public/index.php/ [L,QSA]
+RewriteRule ^public/?$ public/index.php/ [L,QSA]
 RewriteRule ^public/index\.php(?:/(.*))?$ - [L]
 RewriteRule ^public/(.+)$ public/index.php/$1 [L,QSA]
 RewriteRule ^(.+)$ public/index.php/$1 [L,QSA]
