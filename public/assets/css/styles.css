@@ -183,6 +183,24 @@
     width: 8.4rem;
 }
 
+.formulario-plan .campo-concepto {
+    width: 100%;
+    max-width: 22rem;
+}
+
+.formulario-plan .campo-monto {
+    width: 8.4rem;
+}
+
+.formulario-plan .campo-dia,
+.formulario-plan .campo-dias {
+    width: 5.2rem;
+}
+
+.formulario-plan .campo-fecha {
+    width: 8rem;
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,

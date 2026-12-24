@@ -35,7 +35,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="concepto">Concepto</label>
             <input
                 type="text"
-                class="form-control form-control-sm<?= $clase('concepto') ?>"
+                class="form-control form-control-sm campo-concepto<?= $clase('concepto') ?>"
                 id="concepto"
                 name="concepto"
                 value="<?= e($valor('concepto')) ?>"
@@ -51,7 +51,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="monto">Monto</label>
             <input
                 type="text"
-                class="form-control form-control-sm<?= $clase('monto') ?>"
+                class="form-control form-control-sm campo-monto<?= $clase('monto') ?>"
                 id="monto"
                 name="monto"
                 value="<?= e($valor('monto')) ?>"
@@ -88,7 +88,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="dia_vencimiento">Día de vencimiento</label>
             <input
                 type="number"
-                class="form-control form-control-sm<?= $clase('dia_vencimiento') ?>"
+                class="form-control form-control-sm campo-dia<?= $clase('dia_vencimiento') ?>"
                 id="dia_vencimiento"
                 name="dia_vencimiento"
                 value="<?= e($valor('dia_vencimiento')) ?>"
@@ -104,7 +104,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="fecha_inicio">Fecha de inicio</label>
             <input
                 type="text"
-                class="form-control form-control-sm<?= $clase('fecha_inicio') ?>"
+                class="form-control form-control-sm campo-fecha<?= $clase('fecha_inicio') ?>"
                 id="fecha_inicio"
                 name="fecha_inicio"
                 value="<?= e(formato_fecha($valor('fecha_inicio'))) ?>"
@@ -120,7 +120,7 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="dias_aviso">Días de anticipación del aviso</label>
             <input
                 type="number"
-                class="form-control form-control-sm<?= $clase('dias_aviso') ?>"
+                class="form-control form-control-sm campo-dias<?= $clase('dias_aviso') ?>"
                 id="dias_aviso"
                 name="dias_aviso"
                 value="<?= e($valor('dias_aviso')) ?>"
