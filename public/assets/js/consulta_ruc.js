@@ -23,8 +23,13 @@
         aviso.textContent = 'Consultando RUC...';
         aviso.className = 'form-text text-secondary';
 
-        fetch((boton.getAttribute('data-url') || 'consultar_ruc.php') + '?numero=' + encodeURIComponent(numero), {
-            headers: { Accept: 'application/json' },
+        fetch(boton.getAttribute('data-url') || 'consultar_ruc.php', {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: 'numero=' + encodeURIComponent(numero),
             credentials: 'same-origin',
         })
             .then(function (respuesta) {

@@ -99,18 +99,45 @@ final class ClienteControlador
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (trim((string) ($_POST['sitio_web'] ?? '')) !== '') {
-                $registrado = true;
+                $_SESSION['alta_publica'] = [
+                    'cliente' => cliente_vacio(),
+                    'errores' => [],
+                    'registrado' => true,
+                ];
             } elseif (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
-                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+                $_SESSION['alta_publica'] = [
+                    'cliente' => cliente_vacio(),
+                    'errores' => ['formulario' => 'La sesión del formulario expiró. Inténtalo de nuevo.'],
+                    'registrado' => false,
+                ];
             } else {
-                $cliente = cliente_desde_post();
-                $errores = cliente_validar($cliente, null, true);
+                $enviado = cliente_desde_post();
+                $errores = cliente_validar($enviado, null, true);
 
                 if ($errores === []) {
-                    cliente_guardar($cliente);
-                    $registrado = true;
+                    cliente_guardar($enviado);
+                    $_SESSION['alta_publica'] = [
+                        'cliente' => cliente_vacio(),
+                        'errores' => [],
+                        'registrado' => true,
+                    ];
+                } else {
+                    $_SESSION['alta_publica'] = [
+                        'cliente' => cliente_vacio(),
+                        'errores' => $errores,
+                        'registrado' => false,
+                    ];
                 }
             }
+
+            redirect('alta_cliente.php');
+        }
+
+        if (isset($_SESSION['alta_publica']) && is_array($_SESSION['alta_publica'])) {
+            $estado = $_SESSION['alta_publica'];
+            unset($_SESSION['alta_publica']);
+            $errores = is_array($estado['errores'] ?? null) ? $estado['errores'] : [];
+            $registrado = !empty($estado['registrado']);
         }
 
         vista('clientes/alta_publica', [

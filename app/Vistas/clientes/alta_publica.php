@@ -12,7 +12,7 @@
         <div class="card">
             <div class="card-body login-card-body">
                 <?php if ($registrado): ?>
-                    <p class="login-box-msg mb-2">Tus datos quedaron registrados. Sayge Perú usará este correo para informarte sobre tus cobros.</p>
+                    <p class="login-box-msg mb-2">Tus datos quedaron registrados.</p>
                 <?php else: ?>
                     <p class="login-box-msg">Completa tus datos para darte de alta.</p>
 
@@ -28,7 +28,7 @@
                         return isset($errores[$campo]) ? ' is-invalid' : '';
                     };
                     ?>
-                    <form method="post" action="<?= e(url_app('alta_cliente.php')) ?>" class="formulario-cliente" novalidate>
+                    <form method="post" action="<?= e(url_app('alta_cliente.php')) ?>" class="formulario-cliente" autocomplete="off" novalidate>
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <div class="alta-trampa" aria-hidden="true">
                             <label for="sitio_web">Sitio web</label>
@@ -57,7 +57,7 @@
                         </div>
                         <div class="mb-2">
                             <label class="form-label" for="telefono">Teléfono</label>
-                            <input type="text" class="form-control form-control-sm campo-telefono<?= $clase('telefono') ?>" id="telefono" name="telefono" value="<?= e($valor('telefono')) ?>" maxlength="20">
+                            <input type="text" class="form-control form-control-sm campo-telefono<?= $clase('telefono') ?>" id="telefono" name="telefono" value="<?= e($valor('telefono')) ?>" maxlength="20" required>
                             <?php if (isset($errores['telefono'])): ?>
                                 <div class="invalid-feedback"><?= e($errores['telefono']) ?></div>
                             <?php endif; ?>

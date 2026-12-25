@@ -11,7 +11,8 @@ final class RucControlador
     {
         header('Content-Type: application/json; charset=utf-8');
 
-        $consulta = consultar_ruc_publico((string) ($_GET['numero'] ?? ''));
+        $numero = (string) ($_POST['numero'] ?? $_GET['numero'] ?? '');
+        $consulta = consultar_ruc_publico($numero);
 
         if (!($consulta['ok'] ?? false)) {
             http_response_code(422);
