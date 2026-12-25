@@ -5,8 +5,8 @@
     </div>
     <div class="card-body">
         <p class="mb-2 small">Envía este enlace al cliente para que complete su registro.</p>
-        <div class="input-group input-group-sm mb-2">
-            <input type="text" class="form-control form-control-sm" id="enlaceAlta" value="<?= e($enlace) ?>" readonly>
+        <input type="text" class="form-control form-control-sm mb-2" id="enlaceAlta" value="<?= e($enlace) ?>" readonly>
+        <div class="d-flex justify-content-end gap-2">
             <button type="button" class="btn btn-outline-primary btn-sm" id="copiarEnlaceAlta">Copiar</button>
             <a class="btn btn-outline-secondary btn-sm" href="<?= e($enlace) ?>" target="_blank" rel="noopener">Abrir</a>
         </div>
@@ -20,7 +20,7 @@
     </div>
     <div class="card-body">
         <label class="form-label" for="telefonoWhatsapp">Teléfono del cliente</label>
-        <div class="d-flex align-items-center justify-content-between gap-2 grupo-whatsapp">
+        <div class="input-group input-group-sm grupo-whatsapp">
             <input
                 type="text"
                 class="form-control form-control-sm campo-telefono-whatsapp"
@@ -48,16 +48,16 @@
         <form method="post" action="<?= e(url_app('cliente_alta.php')) ?>" class="formulario-espera">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <label class="form-label" for="correo">Correo del cliente</label>
-            <div class="d-flex align-items-center justify-content-between gap-2 grupo-correo-alta">
-                <input
-                    type="email"
-                    class="form-control form-control-sm campo-correo-alta<?= isset($errores['correo']) ? ' is-invalid' : '' ?>"
-                    id="correo"
-                    name="correo"
-                    value="<?= e($correo) ?>"
-                    maxlength="255"
-                    required
-                >
+            <input
+                type="email"
+                class="form-control form-control-sm campo-correo-alta<?= isset($errores['correo']) ? ' is-invalid' : '' ?>"
+                id="correo"
+                name="correo"
+                value="<?= e($correo) ?>"
+                maxlength="255"
+                required
+            >
+            <div class="d-flex justify-content-end mt-2">
                 <button type="submit" class="btn btn-primary btn-sm">
                     <i class="bi bi-envelope"></i> Enviar enlace
                 </button>
