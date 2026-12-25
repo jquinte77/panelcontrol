@@ -17,7 +17,7 @@
                     <div class="alert alert-danger py-1" role="alert"><?= e($error) ?></div>
                 <?php endif; ?>
 
-                <form method="post" action="<?= e(url_app('login.php')) ?>" autocomplete="on">
+                <form id="formLogin" method="post" action="<?= e(url_app('login.php')) ?>" autocomplete="on">
                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
 
                     <div class="input-group input-group-sm mb-2">
@@ -29,6 +29,7 @@
                             placeholder="Usuario"
                             value="<?= e($usuario) ?>"
                             maxlength="50"
+                            autocomplete="username"
                             required
                             autofocus
                         >
@@ -44,11 +45,21 @@
                             name="password"
                             class="form-control form-control-sm"
                             placeholder="Contraseña"
+                            autocomplete="current-password"
                             required
                         >
                         <div class="input-group-text">
                             <span class="bi bi-lock-fill"></span>
                         </div>
+                    </div>
+
+                    <div class="form-check mb-1">
+                        <input class="form-check-input" type="checkbox" id="mostrarPassword">
+                        <label class="form-check-label" for="mostrarPassword">Mostrar contraseña</label>
+                    </div>
+                    <div class="form-check mb-2">
+                        <input class="form-check-input" type="checkbox" id="recordarPassword">
+                        <label class="form-check-label" for="recordarPassword">Recordar contraseña</label>
                     </div>
 
                     <div class="d-grid gap-2">
@@ -59,5 +70,6 @@
         </div>
     </main>
     <?php require dirname(__DIR__) . '/layout/scripts.php'; ?>
+    <script src="<?= e(asset('assets/js/login.js')) ?>"></script>
 </body>
 </html>

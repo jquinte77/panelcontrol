@@ -479,3 +479,12 @@
 .login-page .input-group {
     margin-bottom: 0.45rem !important;
 }
+
+.login-page .form-check {
+    min-height: 1.1rem;
+    margin-bottom: 0.2rem;
+}
+
+.login-page .form-check-label {
+    font-size: 0.8rem;
+}
