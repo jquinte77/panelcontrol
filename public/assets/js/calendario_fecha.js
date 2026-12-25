@@ -10,16 +10,23 @@ document.addEventListener('DOMContentLoaded', function () {
     return;
   }
 
+  const esCelular = window.matchMedia('(max-width: 991.98px), (pointer: coarse)').matches;
+
   campos.forEach(function (campo) {
     campo.classList.add('campo-fecha');
     campo.setAttribute('autocomplete', 'off');
+    if (esCelular) {
+      campo.setAttribute('readonly', 'readonly');
+      campo.setAttribute('inputmode', 'none');
+    }
   });
 
   flatpickr(campos, {
     locale: 'es',
     dateFormat: 'd/m/Y',
-    allowInput: true,
+    allowInput: !esCelular,
     disableMobile: true,
+    clickOpens: true,
     monthSelectorType: 'dropdown',
   });
 });

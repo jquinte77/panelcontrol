@@ -679,6 +679,7 @@ body.espera-activa {
     .campo-fecha {
         width: 100%;
         max-width: none;
+        caret-color: transparent;
     }
 
     .formulario-subir-facturas .d-flex.align-items-center {
