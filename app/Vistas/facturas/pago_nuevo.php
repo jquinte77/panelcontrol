@@ -24,7 +24,7 @@
                 </div>
                 <div class="col-auto grupo-monto-pago">
                     <label class="form-label" for="monto">Monto</label>
-                    <input type="text" class="form-control form-control-sm campo-monto<?= isset($errores['monto']) ? ' is-invalid' : '' ?>" id="monto" name="monto" value="<?= e((string) $pago['monto']) ?>" inputmode="decimal" required>
+                    <input type="text" class="form-control form-control-sm campo-monto campo-decimal<?= isset($errores['monto']) ? ' is-invalid' : '' ?>" id="monto" name="monto" value="<?= e((string) $pago['monto']) ?>" inputmode="decimal" autocomplete="off" required>
                     <?php if (isset($errores['monto'])): ?>
                         <div class="invalid-feedback"><?= e($errores['monto']) ?></div>
                     <?php endif; ?>

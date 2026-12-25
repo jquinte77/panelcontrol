@@ -51,11 +51,12 @@ $clase = static function (string $campo) use ($errores): string {
             <label class="form-label" for="monto">Monto</label>
             <input
                 type="text"
-                class="form-control form-control-sm campo-monto<?= $clase('monto') ?>"
+                class="form-control form-control-sm campo-monto campo-decimal<?= $clase('monto') ?>"
                 id="monto"
                 name="monto"
                 value="<?= e($valor('monto')) ?>"
                 inputmode="decimal"
+                autocomplete="off"
                 required
             >
             <?php if (isset($errores['monto'])): ?>
