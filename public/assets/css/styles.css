@@ -216,7 +216,8 @@
     max-width: 34rem;
 }
 
-.formulario-cliente .campo-telefono {
+.formulario-cliente .campo-telefono,
+.campo-telefono-whatsapp {
     width: 11rem;
 }
 

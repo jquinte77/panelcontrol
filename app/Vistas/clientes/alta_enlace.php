@@ -15,6 +15,29 @@
 
 <div class="card">
     <div class="card-header">
+        <h3 class="card-title">Enviar enlace por WhatsApp</h3>
+    </div>
+    <div class="card-body">
+        <label class="form-label" for="telefonoWhatsapp">Teléfono del cliente</label>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+            <input
+                type="text"
+                class="form-control form-control-sm campo-telefono-whatsapp"
+                id="telefonoWhatsapp"
+                maxlength="20"
+                inputmode="tel"
+                placeholder="999888777"
+            >
+            <button type="button" class="btn btn-success btn-sm" id="enviarEnlaceWhatsapp">
+                <i class="bi bi-whatsapp"></i> Enviar por WhatsApp
+            </button>
+        </div>
+        <div id="whatsappAviso" class="invalid-feedback"></div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
         <h3 class="card-title">Enviar enlace por correo</h3>
     </div>
     <div class="card-body">
@@ -69,5 +92,38 @@
                 aviso.className = 'form-text text-secondary';
             }
         }
+    });
+
+    document.getElementById('enviarEnlaceWhatsapp')?.addEventListener('click', function () {
+        const campo = document.getElementById('telefonoWhatsapp');
+        const aviso = document.getElementById('whatsappAviso');
+        const enlace = document.getElementById('enlaceAlta');
+        if (!campo || !enlace) {
+            return;
+        }
+
+        let numero = campo.value.replace(/\D/g, '');
+        if (numero.length === 9) {
+            numero = '51' + numero;
+        }
+
+        if (!/^51\d{9}$/.test(numero) && !/^\d{10,15}$/.test(numero)) {
+            campo.classList.add('is-invalid');
+            if (aviso) {
+                aviso.textContent = 'Ingresa un teléfono válido.';
+                aviso.classList.add('d-block');
+            }
+            campo.focus();
+            return;
+        }
+
+        campo.classList.remove('is-invalid');
+        if (aviso) {
+            aviso.textContent = '';
+            aviso.classList.remove('d-block');
+        }
+
+        const texto = 'Hola, completa tu alta en Sayge Perú:\n' + enlace.value;
+        window.open('https://wa.me/' + numero + '?text=' + encodeURIComponent(texto), '_blank', 'noopener');
     });
 </script>

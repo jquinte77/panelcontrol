@@ -183,7 +183,7 @@ final class ClienteControlador
             'correo' => $correo,
             'errores' => $errores,
             'tituloPagina' => 'Alta de clientes',
-            'subtituloPagina' => 'Copia o envía el enlace para que el cliente se registre',
+            'subtituloPagina' => 'Copia o envía el enlace por correo o WhatsApp',
             'menuUrlActiva' => 'cliente_alta.php',
         ]);
     }
