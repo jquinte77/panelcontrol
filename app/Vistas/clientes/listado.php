@@ -6,6 +6,9 @@
                                 <a href="<?= e(url_app('cliente_alta.php')) ?>" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-link-45deg"></i> Enlace de alta
                                 </a>
+                                <a href="<?= e(url_app('cliente_contacto.php')) ?>" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-telephone"></i> Enlace de contacto
+                                </a>
                                 <a href="<?= e(url_app('cliente_form.php')) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-plus-lg"></i> Nuevo cliente
                                 </a>

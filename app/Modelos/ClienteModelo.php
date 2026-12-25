@@ -29,6 +29,20 @@ function cliente_por_id(int $id): ?array
     return $fila ?: null;
 }
 
+function cliente_por_ruc(string $ruc): ?array
+{
+    $stmt = db()->prepare(
+        'SELECT id, ruc, razon_social, telefono, correo, created_at, updated_at
+         FROM clientes
+         WHERE ruc = :ruc
+         LIMIT 1'
+    );
+    $stmt->execute(['ruc' => $ruc]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
 function cliente_ruc_existe(string $ruc, ?int $exceptoId = null): bool
 {
     $sql = 'SELECT id FROM clientes WHERE ruc = :ruc';
@@ -88,6 +102,46 @@ function cliente_validar(array $datos, ?int $exceptoId = null, bool $contactoObl
     }
 
     return $errores;
+}
+
+function cliente_validar_contacto(array $datos): array
+{
+    $errores = [];
+
+    if (!preg_match('/^\d{11}$/', $datos['ruc'])) {
+        $errores['ruc'] = 'El RUC debe tener 11 dígitos.';
+    } elseif (cliente_por_ruc($datos['ruc']) === null) {
+        $errores['ruc'] = 'No hay un cliente registrado con ese RUC.';
+    }
+
+    if ($datos['telefono'] === '') {
+        $errores['telefono'] = 'El teléfono es obligatorio.';
+    } elseif (!preg_match('/^[0-9+\-()\s]{6,20}$/', $datos['telefono'])) {
+        $errores['telefono'] = 'Ingresa un teléfono válido.';
+    }
+
+    if ($datos['correo'] === '') {
+        $errores['correo'] = 'El correo es obligatorio.';
+    } elseif (mb_strlen($datos['correo']) > 255 || filter_var($datos['correo'], FILTER_VALIDATE_EMAIL) === false) {
+        $errores['correo'] = 'Ingresa un correo válido.';
+    }
+
+    return $errores;
+}
+
+function cliente_actualizar_contacto(string $ruc, string $telefono, string $correo): void
+{
+    $stmt = db()->prepare(
+        'UPDATE clientes
+         SET telefono = :telefono,
+             correo = :correo
+         WHERE ruc = :ruc'
+    );
+    $stmt->execute([
+        'ruc' => $ruc,
+        'telefono' => $telefono,
+        'correo' => $correo,
+    ]);
 }
 
 function cliente_guardar(array $datos, ?int $id = null): void

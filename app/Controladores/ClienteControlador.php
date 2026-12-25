@@ -188,6 +188,99 @@ final class ClienteControlador
         ]);
     }
 
+    public static function contactoPublico(): void
+    {
+        $cliente = cliente_vacio();
+        $errores = [];
+        $actualizado = false;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (trim((string) ($_POST['sitio_web'] ?? '')) !== '') {
+                $_SESSION['contacto_publico'] = [
+                    'errores' => [],
+                    'actualizado' => true,
+                ];
+            } elseif (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $_SESSION['contacto_publico'] = [
+                    'errores' => ['formulario' => 'La sesión del formulario expiró. Inténtalo de nuevo.'],
+                    'actualizado' => false,
+                ];
+            } else {
+                $enviado = cliente_desde_post();
+                $errores = cliente_validar_contacto($enviado);
+
+                if ($errores === []) {
+                    cliente_actualizar_contacto($enviado['ruc'], $enviado['telefono'], $enviado['correo']);
+                    $_SESSION['contacto_publico'] = [
+                        'errores' => [],
+                        'actualizado' => true,
+                    ];
+                } else {
+                    $_SESSION['contacto_publico'] = [
+                        'errores' => $errores,
+                        'actualizado' => false,
+                    ];
+                }
+            }
+
+            redirect('actualizar_contacto.php');
+        }
+
+        if (isset($_SESSION['contacto_publico']) && is_array($_SESSION['contacto_publico'])) {
+            $estado = $_SESSION['contacto_publico'];
+            unset($_SESSION['contacto_publico']);
+            $errores = is_array($estado['errores'] ?? null) ? $estado['errores'] : [];
+            $actualizado = !empty($estado['actualizado']);
+        }
+
+        vista('clientes/contacto_publico', [
+            'cliente' => $cliente,
+            'errores' => $errores,
+            'actualizado' => $actualizado,
+        ]);
+    }
+
+    public static function contactoEnlace(): void
+    {
+        $usuario = requerir_login();
+        $enlace = url_absoluta('actualizar_contacto.php');
+        $errores = [];
+        $correo = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $correo = trim((string) ($_POST['correo'] ?? ''));
+
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
+                $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
+            } else {
+                $texto = "Hola,\r\n\r\n"
+                    . "Para actualizar tu teléfono y correo en Sayge Perú, completa tus datos en este enlace:\r\n"
+                    . $enlace . "\r\n\r\n"
+                    . "Sayge Perú\r\n";
+                $envio = correo_enviar($correo, 'Actualizar teléfono y correo en Sayge Perú', $texto);
+
+                if (!empty($envio['ok'])) {
+                    flash('success', 'El enlace de actualización se envió a ' . $correo . '.');
+                    redirect('cliente_contacto.php');
+                }
+
+                $errores['formulario'] = 'No se pudo enviar el correo. Revisa la configuración de correo e inténtalo de nuevo.';
+            }
+        }
+
+        vista_panel('clientes/contacto_enlace', [
+            'usuario' => $usuario,
+            'enlace' => $enlace,
+            'correo' => $correo,
+            'errores' => $errores,
+            'tituloPagina' => 'Actualizar contacto',
+            'subtituloPagina' => 'Copia o envía el enlace por correo o WhatsApp',
+            'menuUrlActiva' => 'cliente_contacto.php',
+        ]);
+    }
+
     public static function eliminar(): void
     {
         requerir_login();
