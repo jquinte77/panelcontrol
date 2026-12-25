@@ -70,8 +70,62 @@
                         </div>
                         <div class="card-body">
                             <?php if (empty($pago)): ?>
+                                <?php $pagosSinFactura = $pagosSinFactura ?? []; $errores = $errores ?? []; ?>
+                                <?php if (isset($errores['formulario'])): ?>
+                                    <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
+                                <?php endif; ?>
                                 <p class="mb-2 small text-secondary">Todavía no se registró el comprobante de pago.</p>
                                 <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">Registrar pago</a>
+                                <?php if ($pagosSinFactura !== []): ?>
+                                    <form method="post" action="<?= e(url_app('factura_ver.php?id=' . (int) $factura['id'])) ?>" class="formulario-pago-factura mt-3" id="formularioRelacionarPagoFactura">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="accion" value="relacionar">
+                                        <label class="form-label" for="pago_id">O relaciona un pago ya registrado</label>
+                                        <div class="d-flex flex-wrap align-items-start gap-2">
+                                            <select class="form-select form-select-sm combo-factura<?= isset($errores['pago_id']) ? ' is-invalid' : '' ?>" id="pago_id" name="pago_id" required>
+                                                <option value="">Selecciona el pago</option>
+                                                <?php foreach ($pagosSinFactura as $pagoSuelto): ?>
+                                                    <option value="<?= (int) $pagoSuelto['id'] ?>">
+                                                        <?= e(formato_fecha((string) $pagoSuelto['fecha_pago'])) ?>
+                                                        · <?= e(factura_importe($pagoSuelto['monto'])) ?>
+                                                        · <?= e(cobro_etiqueta_medio((string) $pagoSuelto['medio_pago'])) ?>
+                                                        · <?= e((string) $pagoSuelto['archivo_original']) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                            <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacionFactura">
+                                                Relacionar pago
+                                            </button>
+                                        </div>
+                                        <?php if (isset($errores['pago_id'])): ?>
+                                            <div class="invalid-feedback d-block"><?= e($errores['pago_id']) ?></div>
+                                        <?php endif; ?>
+                                    </form>
+                                    <div class="modal fade" id="modalConfirmarRelacionFactura" tabindex="-1" aria-labelledby="modalConfirmarRelacionFacturaTitulo" aria-hidden="true">
+                                        <div class="modal-dialog">
+                                            <div class="modal-content">
+                                                <div class="modal-header">
+                                                    <h5 class="modal-title" id="modalConfirmarRelacionFacturaTitulo">Confirmar relación</h5>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                                </div>
+                                                <div class="modal-body">
+                                                    <p class="mb-2">¿Confirmas relacionar el pago seleccionado con la factura <strong><?= e((string) $factura['serie_numero']) ?></strong>?</p>
+                                                    <p class="mb-0 small" id="confirmarPagoFactura">—</p>
+                                                </div>
+                                                <div class="modal-footer">
+                                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                                    <button type="submit" class="btn btn-primary btn-sm" form="formularioRelacionarPagoFactura">Confirmar</button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <script>
+                                        document.getElementById('modalConfirmarRelacionFactura')?.addEventListener('show.bs.modal', function () {
+                                            const pago = document.getElementById('pago_id');
+                                            document.getElementById('confirmarPagoFactura').textContent = pago?.selectedOptions?.[0]?.textContent?.trim() || '—';
+                                        });
+                                    </script>
+                                <?php endif; ?>
                             <?php else: ?>
                                 <p class="mb-2 small">
                                     <span class="badge text-bg-success">Pagado</span>

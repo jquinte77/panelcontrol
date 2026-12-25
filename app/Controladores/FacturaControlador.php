@@ -89,6 +89,7 @@ final class FacturaControlador
             'facturas' => $facturas,
             'itemsPorFactura' => factura_items_de_listado($facturas),
             'pagosPorFactura' => factura_pagos_de_listado($facturas),
+            'pagosSinFactura' => factura_pagos_sin_factura(),
         ]);
     }
 
@@ -108,14 +109,162 @@ final class FacturaControlador
             redirect('facturas.php');
         }
 
+        $pago = factura_pago_por_factura($id);
+        $errores = [];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['accion'] ?? '') === 'relacionar') {
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($pago !== null) {
+                $errores['formulario'] = 'Esta factura ya tiene un pago relacionado.';
+            } else {
+                $pagoId = (int) ($_POST['pago_id'] ?? 0);
+                $pagoSuelto = $pagoId > 0 ? factura_pago_por_id($pagoId) : null;
+                if ($pagoSuelto === null || !empty($pagoSuelto['factura_id'])) {
+                    $errores['pago_id'] = 'Selecciona un pago pendiente de factura.';
+                } elseif ((float) $pagoSuelto['monto'] > (float) $factura['total'] + 0.009) {
+                    $errores['pago_id'] = 'El monto del pago supera el total de la factura.';
+                } else {
+                    try {
+                        factura_pago_relacionar($pagoId, $id);
+                        flash('success', 'El pago quedó relacionado con la factura.');
+                        redirect('factura_ver.php?id=' . $id);
+                    } catch (Throwable $e) {
+                        error_log('Error al relacionar pago: ' . $e->getMessage());
+                        $errores['formulario'] = 'No se pudo relacionar el pago con la factura.';
+                    }
+                }
+            }
+        }
+
         vista_panel('facturas/ver', [
             'usuario' => $usuario,
             'factura' => $factura,
             'items' => factura_items($id),
-            'pago' => factura_pago_por_factura($id),
+            'pago' => $pago,
+            'pagosSinFactura' => $pago === null ? factura_pagos_sin_factura() : [],
+            'errores' => $errores,
             'tituloPagina' => (string) $factura['serie_numero'],
             'subtituloPagina' => factura_tipo_nombre((string) $factura['tipo_documento']) . ' emitida a ' . $factura['cliente_razon_social'],
             'menuUrlActiva' => 'facturas.php',
+        ]);
+    }
+
+    public static function pagos(): void
+    {
+        $usuario = requerir_login();
+        factura_pago_asegurar_tabla();
+
+        vista_panel('facturas/pagos', [
+            'usuario' => $usuario,
+            'pagosSinFactura' => factura_pagos_sin_factura(),
+            'tituloPagina' => 'Pagos de facturas',
+            'subtituloPagina' => 'Registra el pago primero y relaciona la factura después',
+            'menuUrlActiva' => 'factura_pagos.php',
+        ]);
+    }
+
+    public static function pagoNuevo(): void
+    {
+        $usuario = requerir_login();
+        factura_pago_asegurar_tabla();
+        $errores = [];
+        $pago = [
+            'fecha_pago' => date('Y-m-d'),
+            'monto' => '',
+            'medio_pago' => 'transferencia',
+            'nota' => '',
+        ];
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
+            if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
+                flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
+                redirect('factura_pago_nuevo.php');
+            }
+
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } else {
+                $pago = factura_pago_desde_post();
+                $archivo = $_FILES['comprobante'] ?? null;
+                $errores = factura_pago_validar($pago, null, is_array($archivo) ? $archivo : null, true);
+
+                if ($errores === []) {
+                    try {
+                        $pagoId = factura_pago_guardar_suelto($pago, $archivo);
+                        flash('success', 'Pago registrado. Cuando tengas la factura, relaciónala con este pago.');
+                        redirect('factura_pago_pendiente.php?id=' . $pagoId);
+                    } catch (Throwable $e) {
+                        error_log('Error al guardar pago sin factura: ' . $e->getMessage());
+                        $errores['formulario'] = 'No se pudo guardar el comprobante. Revisa el permiso de escritura en uploads/pagos.';
+                    }
+                }
+            }
+        }
+
+        vista_panel('facturas/pago_nuevo', [
+            'usuario' => $usuario,
+            'pago' => $pago,
+            'errores' => $errores,
+            'tituloPagina' => 'Registrar pago',
+            'subtituloPagina' => 'Guarda el comprobante ahora y relaciona la factura después',
+            'menuUrlActiva' => 'factura_pagos.php',
+        ]);
+    }
+
+    public static function pagoPendiente(): void
+    {
+        $usuario = requerir_login();
+        $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+        $pago = $id > 0 ? factura_pago_por_id($id) : null;
+
+        if ($pago === null) {
+            flash('warning', 'El pago no existe.');
+            redirect('factura_pagos.php');
+        }
+
+        if (!empty($pago['factura_id'])) {
+            redirect('factura_pago.php?id=' . (int) $pago['factura_id']);
+        }
+
+        $errores = [];
+        $facturas = factura_sin_pago_listar();
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } else {
+                $facturaId = (int) ($_POST['factura_id'] ?? 0);
+                $factura = $facturaId > 0 ? factura_por_id($facturaId) : null;
+
+                if ($factura === null || factura_normalizar_ruc((string) $factura['emisor_ruc']) !== factura_ruc_emisor()) {
+                    $errores['factura_id'] = 'Selecciona una factura.';
+                } elseif (factura_pago_por_factura($facturaId) !== null) {
+                    $errores['factura_id'] = 'Esa factura ya tiene un pago relacionado.';
+                } elseif ((float) $pago['monto'] > (float) $factura['total'] + 0.009) {
+                    $errores['factura_id'] = 'El monto del pago supera el total de la factura.';
+                } else {
+                    try {
+                        factura_pago_relacionar($id, $facturaId);
+                        flash('success', 'El pago quedó relacionado con la factura ' . $factura['serie_numero'] . '.');
+                        redirect('factura_pago.php?id=' . $facturaId);
+                    } catch (Throwable $e) {
+                        error_log('Error al relacionar pago: ' . $e->getMessage());
+                        $errores['formulario'] = 'No se pudo relacionar el pago con la factura.';
+                    }
+                }
+            }
+        }
+
+        vista_panel('facturas/pago_pendiente', [
+            'usuario' => $usuario,
+            'pago' => $pago,
+            'facturas' => $facturas,
+            'errores' => $errores,
+            'tituloPagina' => 'Pago pendiente de factura',
+            'subtituloPagina' => 'Relaciona este pago con la factura cuando ya esté cargada',
+            'menuUrlActiva' => 'factura_pagos.php',
         ]);
     }
 
@@ -144,7 +293,30 @@ final class FacturaControlador
             'nota' => (string) ($pagoExistente['nota'] ?? ''),
         ];
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['accion'] ?? '') === 'relacionar') {
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($pagoExistente !== null) {
+                $errores['formulario'] = 'Esta factura ya tiene un pago relacionado.';
+            } else {
+                $pagoId = (int) ($_POST['pago_id'] ?? 0);
+                $pagoSuelto = $pagoId > 0 ? factura_pago_por_id($pagoId) : null;
+                if ($pagoSuelto === null || !empty($pagoSuelto['factura_id'])) {
+                    $errores['pago_id'] = 'Selecciona un pago pendiente de factura.';
+                } elseif ((float) $pagoSuelto['monto'] > (float) $factura['total'] + 0.009) {
+                    $errores['pago_id'] = 'El monto del pago supera el total de la factura.';
+                } else {
+                    try {
+                        factura_pago_relacionar($pagoId, $id);
+                        flash('success', 'El pago quedó relacionado con la factura.');
+                        redirect('factura_pago.php?id=' . $id);
+                    } catch (Throwable $e) {
+                        error_log('Error al relacionar pago: ' . $e->getMessage());
+                        $errores['formulario'] = 'No se pudo relacionar el pago con la factura.';
+                    }
+                }
+            }
+        } elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
                 flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
@@ -176,6 +348,7 @@ final class FacturaControlador
             'factura' => $factura,
             'pago' => $pago,
             'pagoExistente' => $pagoExistente,
+            'pagosSinFactura' => $pagoExistente === null ? factura_pagos_sin_factura() : [],
             'errores' => $errores,
             'tituloPagina' => 'Pago de ' . $factura['serie_numero'],
             'subtituloPagina' => 'Registra el comprobante JPG, PNG o PDF enviado por el cliente',
@@ -186,8 +359,9 @@ final class FacturaControlador
     public static function pagoArchivo(): void
     {
         requerir_login();
+        $pagoId = (int) ($_GET['pago_id'] ?? 0);
         $id = (int) ($_GET['id'] ?? 0);
-        $pago = $id > 0 ? factura_pago_por_factura($id) : null;
+        $pago = $pagoId > 0 ? factura_pago_por_id($pagoId) : ($id > 0 ? factura_pago_por_factura($id) : null);
         $ruta = $pago !== null ? factura_pago_ruta_archivo($pago) : null;
 
         if ($ruta === null) {

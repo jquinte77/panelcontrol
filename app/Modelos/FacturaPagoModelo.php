@@ -13,7 +13,7 @@ function factura_pago_asegurar_tabla(): void
     db()->exec(
         'CREATE TABLE IF NOT EXISTS factura_pagos (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-            factura_id INT UNSIGNED NOT NULL,
+            factura_id INT UNSIGNED NULL,
             fecha_pago DATE NOT NULL,
             monto DECIMAL(12,2) NOT NULL,
             medio_pago VARCHAR(40) NOT NULL,
@@ -33,6 +33,11 @@ function factura_pago_asegurar_tabla(): void
           DEFAULT CHARSET=utf8mb4
           COLLATE=utf8mb4_unicode_ci'
     );
+
+    $columna = db()->query("SHOW COLUMNS FROM factura_pagos LIKE 'factura_id'")->fetch();
+    if ($columna && strtoupper((string) ($columna['Null'] ?? '')) !== 'YES') {
+        db()->exec('ALTER TABLE factura_pagos MODIFY factura_id INT UNSIGNED NULL');
+    }
 }
 
 function factura_pago_carpeta(): string
@@ -58,6 +63,45 @@ function factura_pago_por_factura(int $facturaId): ?array
     $fila = $stmt->fetch();
 
     return $fila ?: null;
+}
+
+function factura_pago_por_id(int $id): ?array
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->prepare('SELECT * FROM factura_pagos WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $id]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
+function factura_pagos_sin_factura(): array
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->query(
+        'SELECT id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original, created_at
+         FROM factura_pagos
+         WHERE factura_id IS NULL
+         ORDER BY fecha_pago DESC, id DESC'
+    );
+
+    return $stmt->fetchAll();
+}
+
+function factura_sin_pago_listar(): array
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->prepare(
+        'SELECT f.id, f.serie_numero, f.fecha_emision, f.cliente_razon_social, f.moneda, f.total
+         FROM facturas f
+         LEFT JOIN factura_pagos p ON p.factura_id = f.id
+         WHERE f.emisor_ruc = :emisor
+           AND p.id IS NULL
+         ORDER BY f.fecha_emision DESC, f.id DESC'
+    );
+    $stmt->execute(['emisor' => factura_ruc_emisor()]);
+
+    return $stmt->fetchAll();
 }
 
 function factura_pagos_de_listado(array $facturas): array
@@ -100,7 +144,7 @@ function factura_pago_desde_post(): array
     ];
 }
 
-function factura_pago_validar(array $datos, array $factura, ?array $archivo, bool $archivoObligatorio): array
+function factura_pago_validar(array $datos, ?array $factura, ?array $archivo, bool $archivoObligatorio): array
 {
     $errores = [];
     $fecha = DateTimeImmutable::createFromFormat('Y-m-d', $datos['fecha_pago']);
@@ -110,7 +154,7 @@ function factura_pago_validar(array $datos, array $factura, ?array $archivo, boo
 
     if ($datos['monto'] === '' || !is_numeric($datos['monto']) || (float) $datos['monto'] <= 0) {
         $errores['monto'] = 'El monto debe ser mayor que cero.';
-    } elseif ((float) $datos['monto'] > (float) $factura['total'] + 0.009) {
+    } elseif ($factura !== null && (float) $datos['monto'] > (float) $factura['total'] + 0.009) {
         $errores['monto'] = 'El monto no puede superar el total de la factura.';
     }
 
@@ -242,10 +286,80 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
     }
 }
 
+function factura_pago_guardar_archivo(array $archivo, string $prefijo): array
+{
+    $tmp = (string) $archivo['tmp_name'];
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string) $finfo->file($tmp);
+    $extension = factura_pago_extension($mime);
+    $nombreArchivo = $prefijo . '_' . date('YmdHis') . '.' . $extension;
+    $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
+    $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
+
+    if (!move_uploaded_file($tmp, $destino)) {
+        throw new RuntimeException('No se pudo guardar el comprobante de pago.');
+    }
+
+    return [
+        'archivo' => $nombreArchivo,
+        'archivo_original' => $nombreOriginal,
+    ];
+}
+
+function factura_pago_guardar_suelto(array $datos, array $archivo): int
+{
+    factura_pago_asegurar_tabla();
+    $guardado = factura_pago_guardar_archivo($archivo, 'pago_0');
+
+    $stmt = db()->prepare(
+        'INSERT INTO factura_pagos
+            (factura_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original)
+         VALUES
+            (NULL, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original)'
+    );
+    try {
+        $stmt->execute([
+            'fecha_pago' => $datos['fecha_pago'],
+            'monto' => number_format((float) $datos['monto'], 2, '.', ''),
+            'medio_pago' => $datos['medio_pago'],
+            'nota' => $datos['nota'] !== '' ? $datos['nota'] : null,
+            'archivo' => $guardado['archivo'],
+            'archivo_original' => $guardado['archivo_original'],
+        ]);
+    } catch (Throwable $e) {
+        $ruta = factura_pago_carpeta() . '/' . $guardado['archivo'];
+        if (is_file($ruta)) {
+            unlink($ruta);
+        }
+        throw $e;
+    }
+
+    return (int) db()->lastInsertId();
+}
+
+function factura_pago_relacionar(int $pagoId, int $facturaId): void
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->prepare(
+        'UPDATE factura_pagos
+         SET factura_id = :factura_id
+         WHERE id = :id
+           AND factura_id IS NULL'
+    );
+    $stmt->execute([
+        'factura_id' => $facturaId,
+        'id' => $pagoId,
+    ]);
+
+    if ($stmt->rowCount() !== 1) {
+        throw new RuntimeException('No se pudo relacionar el pago con la factura.');
+    }
+}
+
 function factura_pago_ruta_archivo(array $pago): ?string
 {
     $nombre = basename((string) ($pago['archivo'] ?? ''));
-    if ($nombre === '' || !preg_match('/^factura_\d+_\d+\.(jpg|png|pdf)$/', $nombre)) {
+    if ($nombre === '' || !preg_match('/^(factura_\d+|pago_\d+)_\d+\.(jpg|png|pdf)$/', $nombre)) {
         return null;
     }
 

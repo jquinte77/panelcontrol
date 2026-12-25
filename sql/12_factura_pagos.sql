@@ -4,7 +4,7 @@ USE panelcontrol;
 
 CREATE TABLE IF NOT EXISTS factura_pagos (
   id INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  factura_id INT UNSIGNED NOT NULL,
+  factura_id INT UNSIGNED NULL,
   fecha_pago DATE NOT NULL,
   monto DECIMAL(12,2) NOT NULL,
   medio_pago VARCHAR(40) NOT NULL,

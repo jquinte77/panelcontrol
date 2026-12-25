@@ -17,9 +17,23 @@ function menu_asegurar_alta_cliente(): void
     $stmt->execute();
 }
 
+function menu_asegurar_pagos_factura(): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT padre_id, \'opcion\', \'facturas_pagos\', \'Pagos de facturas\', \'Registrar el pago y relacionar la factura después\', \'factura_pagos.php\', \'bi-cash-coin\', 4, 1, 1, 1
+         FROM opcionesmenu
+         WHERE codigo = \'facturas_zip\'
+           AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'facturas_pagos\')'
+    );
+    $stmt->execute();
+}
+
 function menu_sidebar(): array
 {
     menu_asegurar_alta_cliente();
+    menu_asegurar_pagos_factura();
 
     $stmt = db()->query(
         'SELECT id, padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel,
