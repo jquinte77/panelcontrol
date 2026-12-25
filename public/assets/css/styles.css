@@ -682,6 +682,13 @@ body.espera-activa {
         caret-color: transparent;
     }
 
+    .formulario-pago-factura.formulario-pago-nuevo .row > .grupo-fecha-pago,
+    .formulario-pago-factura.formulario-pago-nuevo .row > .grupo-monto-pago {
+        flex: 0 0 calc(50% - 0.25rem);
+        width: calc(50% - 0.25rem);
+        max-width: calc(50% - 0.25rem);
+    }
+
     .formulario-subir-facturas .d-flex.align-items-center {
         flex-wrap: wrap;
     }
