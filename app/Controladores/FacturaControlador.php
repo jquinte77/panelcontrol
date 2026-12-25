@@ -37,19 +37,27 @@ final class FacturaControlador
             }
             $cargadas = $resultado['cargadas'];
             $errores = $resultado['errores'];
+            $detalle = [];
+            foreach ($cargadas as $cargada) {
+                $detalle[] = (string) $cargada['mensaje'];
+            }
+            foreach ($errores as $errorCarga) {
+                $detalle[] = (string) $errorCarga;
+            }
 
             if ($cargadas !== [] && $errores === [] && count($cargadas) === 1) {
                 flash('success', $resultado['mensaje']);
                 redirect('factura_ver.php?id=' . (int) $cargadas[0]['id']);
             }
 
+            $tipoFlash = 'danger';
             if ($cargadas !== [] && $errores === []) {
-                flash('success', $resultado['mensaje']);
+                $tipoFlash = 'success';
             } elseif ($cargadas !== []) {
-                flash('warning', $resultado['mensaje']);
-            } else {
-                flash('danger', $resultado['mensaje']);
+                $tipoFlash = 'warning';
             }
+
+            flash($tipoFlash, $resultado['mensaje'], count($detalle) > 1 ? $detalle : []);
 
             redirect('facturas.php');
         }

@@ -218,6 +218,43 @@ function factura_cliente_id(string $documento): ?int
     return $fila ? (int) $fila['id'] : null;
 }
 
+function factura_asegurar_cliente(string $documento, string $razonSocial): array
+{
+    $ruc = factura_normalizar_ruc($documento);
+    $existente = factura_cliente_id($ruc !== '' ? $ruc : $documento);
+    if ($existente !== null) {
+        return ['id' => $existente, 'creado' => false];
+    }
+
+    if (!preg_match('/^\d{11}$/', $ruc)) {
+        return ['id' => null, 'creado' => false];
+    }
+
+    $nombre = trim($razonSocial);
+    if ($nombre === '') {
+        $nombre = 'Cliente ' . $ruc;
+    }
+    if (mb_strlen($nombre) > 255) {
+        $nombre = mb_substr($nombre, 0, 255);
+    }
+
+    try {
+        $stmt = db()->prepare(
+            'INSERT INTO clientes (ruc, razon_social, telefono, correo)
+             VALUES (:ruc, :razon_social, NULL, NULL)'
+        );
+        $stmt->execute([
+            'ruc' => $ruc,
+            'razon_social' => $nombre,
+        ]);
+
+        return ['id' => (int) db()->lastInsertId(), 'creado' => true];
+    } catch (Throwable $e) {
+        $reintento = factura_cliente_id($ruc);
+        return ['id' => $reintento, 'creado' => false];
+    }
+}
+
 function factura_xml_desde_zip(string $rutaZip): array
 {
     if (!class_exists('ZipArchive')) {
@@ -464,8 +501,11 @@ function factura_guardar_desde_zip(array $archivo): array
 
     $pdo = db();
     $pdo->beginTransaction();
+    $clienteCreado = false;
 
     try {
+        $cliente = factura_asegurar_cliente((string) $datos['cliente_documento'], (string) $datos['cliente_razon_social']);
+        $clienteCreado = !empty($cliente['creado']);
         $stmt = $pdo->prepare(
             'INSERT INTO facturas (
                 cliente_id, archivo_zip, archivo_xml, tipo_documento, serie_numero,
@@ -478,7 +518,7 @@ function factura_guardar_desde_zip(array $archivo): array
              )'
         );
         $stmt->execute([
-            'cliente_id' => factura_cliente_id($datos['cliente_documento']),
+            'cliente_id' => $cliente['id'],
             'archivo_zip' => basename($zipDestino),
             'archivo_xml' => (string) $xmlZip['nombre'],
             'tipo_documento' => $datos['tipo_documento'],
@@ -532,10 +572,16 @@ function factura_guardar_desde_zip(array $archivo): array
         return ['ok' => false, 'mensaje' => 'No se pudo guardar la factura en la base de datos.'];
     }
 
+    $mensaje = 'Se cargó la factura ' . $datos['serie_numero'] . '.';
+    if ($clienteCreado) {
+        $mensaje .= ' Se registró el cliente ' . factura_normalizar_ruc((string) $datos['cliente_documento']) . '.';
+    }
+
     return [
         'ok' => true,
         'id' => $facturaId,
-        'mensaje' => 'Se cargó la factura ' . $datos['serie_numero'] . '.',
+        'mensaje' => $mensaje,
+        'cliente_creado' => $clienteCreado,
     ];
 }
 
@@ -620,12 +666,11 @@ function factura_guardar_varios(?array $campo): array
             : 'Se cargaron ' . $totalCargadas . ' facturas.';
     } elseif ($totalCargadas > 0) {
         $mensaje = ($totalCargadas === 1 ? 'Se cargó 1 factura. ' : 'Se cargaron ' . $totalCargadas . ' facturas. ')
-            . ($totalErrores === 1 ? 'No se cargó 1 archivo: ' : 'No se cargaron ' . $totalErrores . ' archivos: ')
-            . implode(' ', $errores);
+            . ($totalErrores === 1 ? 'No se cargó 1 archivo.' : 'No se cargaron ' . $totalErrores . ' archivos.');
     } else {
         $mensaje = $totalErrores === 1
             ? $errores[0]
-            : 'No se cargó ningún archivo. ' . implode(' ', $errores);
+            : 'No se cargó ningún archivo. ' . $totalErrores . ' errores.';
     }
 
     return [

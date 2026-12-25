@@ -297,11 +297,12 @@ function filtros_listado_tomar(string $listado, string $destino, array $campos, 
     return $valores;
 }
 
-function flash(string $tipo, string $mensaje): void
+function flash(string $tipo, string $mensaje, array $detalle = []): void
 {
     $_SESSION['flash'] = [
         'tipo' => $tipo,
         'mensaje' => $mensaje,
+        'detalle' => array_values($detalle),
     ];
 }
 

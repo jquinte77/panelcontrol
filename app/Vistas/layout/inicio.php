@@ -178,8 +178,32 @@ $flash = flash_tomar();
             <div class="app-content">
                 <div class="container-fluid">
                     <?php if (is_array($flash)): ?>
-                        <div class="alert alert-<?= e($flash['tipo'] === 'error' ? 'danger' : $flash['tipo']) ?> alert-dismissible fade show py-1" role="alert">
-                            <?= e($flash['mensaje']) ?>
+                        <?php $detalleFlash = is_array($flash['detalle'] ?? null) ? $flash['detalle'] : []; ?>
+                        <div class="alert alert-<?= e($flash['tipo'] === 'error' ? 'danger' : $flash['tipo']) ?> alert-dismissible fade show py-1 alerta-carga" role="alert">
+                            <div class="alerta-carga-linea">
+                                <div class="alerta-carga-resumen"><?= e($flash['mensaje']) ?></div>
+                                <?php if ($detalleFlash !== []): ?>
+                                    <button
+                                        type="button"
+                                        class="btn btn-outline-secondary btn-sm alerta-carga-ampliar"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#detalleCargaFlash"
+                                        aria-expanded="false"
+                                        aria-controls="detalleCargaFlash"
+                                    >
+                                        Ver detalle
+                                    </button>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($detalleFlash !== []): ?>
+                                <div class="collapse" id="detalleCargaFlash">
+                                    <ul class="alerta-carga-detalle mb-0">
+                                        <?php foreach ($detalleFlash as $lineaDetalle): ?>
+                                            <li><?= e((string) $lineaDetalle) ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </div>
+                            <?php endif; ?>
                             <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
                         </div>
                     <?php endif; ?>

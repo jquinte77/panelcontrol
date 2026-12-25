@@ -595,6 +595,41 @@ body.espera-activa {
     overflow: hidden;
 }
 
+.alerta-carga {
+    padding-right: 2.2rem;
+}
+
+.alerta-carga-linea {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
+    padding-right: 0.4rem;
+}
+
+.alerta-carga-resumen {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.alerta-carga-ampliar {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
+.alerta-carga-detalle {
+    margin: 0.35rem 0 0;
+    padding-left: 1.1rem;
+}
+
+.vista-compacta .table-responsive,
+.vista-compacta .table {
+    width: 100%;
+}
+
 @media (max-width: 991.98px) {
     html {
         font-size: calc(100% + 2pt);
@@ -607,5 +642,53 @@ body.espera-activa {
 
     .formulario-alta .grupo-whatsapp {
         width: 100%;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .formulario-plan .row > [class*="col-"],
+    .formulario-cliente .row > [class*="col-"],
+    .formulario-pago-factura .row > [class*="col-"],
+    .card-body form.row > [class*="col-"] {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .filtro-anio,
+    .filtro-mes,
+    .formulario-subir-facturas .campo-archivo-zip,
+    .formulario-plan .combo-cliente,
+    .formulario-plan .combo-moneda,
+    .formulario-plan .combo-periodicidad,
+    .formulario-plan .combo-estado,
+    .formulario-plan .campo-concepto,
+    .formulario-plan .campo-monto,
+    .formulario-plan .campo-dia,
+    .formulario-plan .campo-dias,
+    .formulario-plan .campo-fecha,
+    .formulario-cliente .grupo-ruc,
+    .formulario-cliente .campo-razon,
+    .formulario-cliente .campo-telefono,
+    .formulario-cliente .campo-correo,
+    .formulario-pago-factura .campo-fecha,
+    .formulario-pago-factura .campo-monto,
+    .formulario-pago-factura .combo-medio,
+    .formulario-pago-factura .campo-comprobante,
+    .formulario-pago-factura .combo-factura,
+    .campo-fecha {
+        width: 100%;
+        max-width: none;
+    }
+
+    .formulario-subir-facturas .d-flex.align-items-center {
+        flex-wrap: wrap;
+    }
+
+    .vista-compacta .table-responsive,
+    .vista-compacta .card,
+    .vista-compacta .table {
+        width: 100%;
+        max-width: 100%;
     }
 }

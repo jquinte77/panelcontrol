@@ -7,8 +7,8 @@ require_once __DIR__ . '/FacturaModelo.php';
 require_once __DIR__ . '/CobroModelo.php';
 
 const FACTURA_PAGO_MAX_BYTES = 8388608;
-const FACTURA_PAGO_IMAGEN_MAX_LADO = 1600;
-const FACTURA_PAGO_JPEG_CALIDAD = 80;
+const FACTURA_PAGO_IMAGEN_MAX_LADO = 1200;
+const FACTURA_PAGO_JPEG_CALIDAD = 68;
 
 function factura_pago_asegurar_tabla(): void
 {
@@ -233,14 +233,9 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
     $archivoAnterior = $nombreArchivo;
 
     if (is_array($archivo) && (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-        $tmp = (string) $archivo['tmp_name'];
-        $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = (string) $finfo->file($tmp);
-        $extension = factura_pago_extension($mime);
-        $nombreArchivo = 'factura_' . (int) $factura['id'] . '_' . date('YmdHis') . '.' . $extension;
-        $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
-        $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
-        factura_pago_guardar_subida($tmp, $destino, $mime);
+        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $factura['id']);
+        $nombreArchivo = $guardado['archivo'];
+        $nombreOriginal = $guardado['archivo_original'];
     }
 
     if ($nombreArchivo === '') {
@@ -287,32 +282,44 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
 
 function factura_pago_guardar_archivo(array $archivo, string $prefijo): array
 {
+    return factura_pago_guardar_comprobante($archivo, $prefijo);
+}
+
+function factura_pago_guardar_comprobante(array $archivo, string $prefijo): array
+{
     $tmp = (string) $archivo['tmp_name'];
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $mime = (string) $finfo->file($tmp);
+    $sello = date('YmdHis');
+    $nombreOriginal = basename((string) ($archivo['name'] ?? ($prefijo . '_' . $sello)));
+    $carpeta = factura_pago_carpeta();
+
+    if ($mime === 'image/jpeg' || $mime === 'image/png') {
+        $nombreJpg = $prefijo . '_' . $sello . '.jpg';
+        $destinoJpg = $carpeta . '/' . $nombreJpg;
+        if (factura_pago_reducir_imagen($tmp, $destinoJpg, $mime)) {
+            return [
+                'archivo' => $nombreJpg,
+                'archivo_original' => $nombreOriginal,
+            ];
+        }
+        if (is_file($destinoJpg)) {
+            unlink($destinoJpg);
+        }
+    }
+
     $extension = factura_pago_extension($mime);
-    $nombreArchivo = $prefijo . '_' . date('YmdHis') . '.' . $extension;
-    $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
-    $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
-    factura_pago_guardar_subida($tmp, $destino, $mime);
+    $nombreArchivo = $prefijo . '_' . $sello . '.' . $extension;
+    $destino = $carpeta . '/' . $nombreArchivo;
+
+    if (!move_uploaded_file($tmp, $destino)) {
+        throw new RuntimeException('No se pudo guardar el comprobante de pago.');
+    }
 
     return [
         'archivo' => $nombreArchivo,
         'archivo_original' => $nombreOriginal,
     ];
-}
-
-function factura_pago_guardar_subida(string $tmp, string $destino, string $mime): void
-{
-    if ($mime === 'image/jpeg' || $mime === 'image/png') {
-        if (factura_pago_reducir_imagen($tmp, $destino, $mime)) {
-            return;
-        }
-    }
-
-    if (!move_uploaded_file($tmp, $destino)) {
-        throw new RuntimeException('No se pudo guardar el comprobante de pago.');
-    }
 }
 
 function factura_pago_reducir_imagen(string $origen, string $destino, string $mime): bool
@@ -333,36 +340,31 @@ function factura_pago_reducir_imagen(string $origen, string $destino, string $mi
     $ancho = imagesx($imagen);
     $alto = imagesy($imagen);
     $ladoMayor = max($ancho, $alto);
-    $reducida = $imagen;
+    $nuevoAncho = $ancho;
+    $nuevoAlto = $alto;
 
     if ($ladoMayor > FACTURA_PAGO_IMAGEN_MAX_LADO) {
         $escala = FACTURA_PAGO_IMAGEN_MAX_LADO / $ladoMayor;
         $nuevoAncho = max(1, (int) round($ancho * $escala));
         $nuevoAlto = max(1, (int) round($alto * $escala));
-        $lienzo = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
-        if ($lienzo === false) {
-            imagedestroy($imagen);
-            return false;
-        }
-
-        if ($mime === 'image/png') {
-            imagealphablending($lienzo, false);
-            imagesavealpha($lienzo, true);
-            $transparente = imagecolorallocatealpha($lienzo, 0, 0, 0, 127);
-            if ($transparente !== false) {
-                imagefilledrectangle($lienzo, 0, 0, $nuevoAncho, $nuevoAlto, $transparente);
-            }
-        }
-
-        imagecopyresampled($lienzo, $imagen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
-        imagedestroy($imagen);
-        $reducida = $lienzo;
     }
 
-    $guardada = $mime === 'image/png'
-        ? imagepng($reducida, $destino, 8)
-        : imagejpeg($reducida, $destino, FACTURA_PAGO_JPEG_CALIDAD);
-    imagedestroy($reducida);
+    $lienzo = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
+    if ($lienzo === false) {
+        imagedestroy($imagen);
+        return false;
+    }
+
+    $blanco = imagecolorallocate($lienzo, 255, 255, 255);
+    if ($blanco !== false) {
+        imagefilledrectangle($lienzo, 0, 0, $nuevoAncho, $nuevoAlto, $blanco);
+    }
+
+    imagecopyresampled($lienzo, $imagen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
+    imagedestroy($imagen);
+
+    $guardada = imagejpeg($lienzo, $destino, FACTURA_PAGO_JPEG_CALIDAD);
+    imagedestroy($lienzo);
 
     if (!$guardada || !is_file($destino)) {
         if (is_file($destino)) {

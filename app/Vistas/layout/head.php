@@ -33,4 +33,4 @@
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/adminlte/css/adminlte.min.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset('assets/vendor/flatpickr/flatpickr.min.css')) ?>">
-    <link rel="stylesheet" href="<?= e(asset('assets/css/styles.css')) ?>?v=compact22">
+    <link rel="stylesheet" href="<?= e(asset('assets/css/styles.css')) ?>?v=compact23">
