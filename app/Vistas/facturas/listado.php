@@ -7,7 +7,7 @@
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
                                     <label class="form-label mb-0" for="archivo_zip">Archivos ZIP de las facturas</label>
-                                    <span class="text-secondary">Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>.</span>
+                                    <span class="text-secondary">Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>. Hasta <?= (int) FACTURA_MAX_ARCHIVOS ?> archivos ZIP a la vez.</span>
                                 </div>
                                 <div class="d-flex align-items-center gap-2">
                                     <input

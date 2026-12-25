@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/bootstrap.php';
 
 const FACTURA_RUC_EMISOR = '10106823095';
-const FACTURA_MAX_ARCHIVOS = 20;
+const FACTURA_MAX_ARCHIVOS = 100;
 
 function factura_ruc_emisor(): string
 {

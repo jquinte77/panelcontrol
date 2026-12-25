@@ -2,6 +2,17 @@ Options -Indexes
 AcceptPathInfo On
 RewriteEngine On
 
+<IfModule php_module>
+    php_value max_file_uploads 120
+    php_value post_max_size 128M
+    php_value max_execution_time 120
+</IfModule>
+<IfModule lsapi_module>
+    php_value max_file_uploads 120
+    php_value post_max_size 128M
+    php_value max_execution_time 120
+</IfModule>
+
 RewriteCond %{HTTP_HOST} ^(www\.)?saygeperu1\.com$ [NC]
 RewriteRule ^(.*)$ https://panel.saygeperu1.com/$1 [R=301,L,NE]
 
