@@ -3,9 +3,8 @@
                             <h3 class="card-title">Subir facturas</h3>
                         </div>
                         <div class="card-body">
-                            <form method="post" action="<?= e(frente_publico() . '/?ruta=facturas.php') ?>" enctype="multipart/form-data" class="formulario-subir-facturas">
+                            <form method="post" action="<?= e(url_app('facturas.php')) ?>" enctype="multipart/form-data" class="formulario-subir-facturas">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                <input type="hidden" name="ruta" value="facturas.php">
                                 <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
                                     <label class="form-label mb-0" for="archivo_zip">Archivos ZIP de las facturas</label>
                                     <span class="text-secondary">Se lee el XML interno. RUC emisor: <?= e(factura_ruc_emisor()) ?>.</span>
@@ -31,10 +30,13 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Facturas cargadas</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($facturas))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-end" method="get" action="<?= e(url_app('facturas.php')) ?>">
-                                <input type="hidden" name="ruta" value="facturas.php">
+                            <form class="row g-2 align-items-end" method="post" action="<?= e(url_app('facturas.php')) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="col-auto">
                                     <label class="form-label" for="anio">Año</label>
                                     <select class="form-select form-select-sm filtro-anio" id="anio" name="anio">
@@ -68,11 +70,11 @@
                                     >
                                 </div>
                                 <div class="col-auto">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Filtrar</button>
+                                    <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Filtrar</button>
                                 </div>
                                 <?php if ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')): ?>
                                     <div class="col-auto">
-                                        <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
                                     </div>
                                 <?php endif; ?>
                             </form>

@@ -137,6 +137,12 @@
     padding: 0.12rem 0.4rem;
 }
 
+.cantidad-registros {
+    font-size: 0.78rem;
+    color: var(--bs-secondary-color);
+    white-space: nowrap;
+}
+
 .vista-compacta .form-label {
     margin-bottom: 0.08rem;
     font-size: 0.78rem;

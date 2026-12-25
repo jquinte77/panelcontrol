@@ -219,6 +219,74 @@ function redirect(string $path): never
     exit;
 }
 
+function texto_cantidad_registros(int $cantidad): string
+{
+    return $cantidad === 1 ? '1 registro' : $cantidad . ' registros';
+}
+
+function filtros_listado_tomar(string $listado, string $destino, array $campos, array $predeterminados): array
+{
+    if (!isset($_SESSION['filtros_listado']) || !is_array($_SESSION['filtros_listado'])) {
+        $_SESSION['filtros_listado'] = [];
+    }
+
+    $limpiar = (string) ($_POST['limpiar'] ?? $_GET['limpiar'] ?? '');
+    $filtrar = isset($_POST['filtrar']);
+    $hayConsulta = isset($_GET['ruta']) || isset($_GET['limpiar']);
+
+    foreach ($campos as $campo) {
+        if (array_key_exists($campo, $_GET)) {
+            $hayConsulta = true;
+            break;
+        }
+    }
+
+    if ($limpiar === '1') {
+        if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
+            redirect($destino);
+        }
+
+        unset($_SESSION['filtros_listado'][$listado]);
+        redirect($destino);
+    }
+
+    if ($filtrar || $hayConsulta) {
+        if ($filtrar && !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
+            redirect($destino);
+        }
+
+        $valores = $predeterminados;
+        foreach ($campos as $campo) {
+            if ($filtrar && array_key_exists($campo, $_POST)) {
+                $valores[$campo] = trim((string) $_POST[$campo]);
+            } elseif (array_key_exists($campo, $_GET)) {
+                $valores[$campo] = trim((string) $_GET[$campo]);
+            } elseif (isset($_SESSION['filtros_listado'][$listado][$campo])) {
+                $valores[$campo] = (string) $_SESSION['filtros_listado'][$listado][$campo];
+            }
+        }
+
+        $_SESSION['filtros_listado'][$listado] = $valores;
+        redirect($destino);
+    }
+
+    $guardados = $_SESSION['filtros_listado'][$listado] ?? [];
+    if (!is_array($guardados)) {
+        $guardados = [];
+    }
+
+    $valores = $predeterminados;
+    foreach ($campos as $campo) {
+        if (array_key_exists($campo, $guardados)) {
+            $valores[$campo] = (string) $guardados[$campo];
+        }
+    }
+
+    return $valores;
+}
+
 function flash(string $tipo, string $mensaje): void
 {
     $_SESSION['flash'] = [

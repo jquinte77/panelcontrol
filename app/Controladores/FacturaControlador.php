@@ -12,7 +12,11 @@ final class FacturaControlador
     {
         $usuario = requerir_login();
 
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (
+            $_SERVER['REQUEST_METHOD'] === 'POST'
+            && !isset($_POST['filtrar'])
+            && !isset($_POST['limpiar'])
+        ) {
             $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
                 flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
@@ -50,24 +54,24 @@ final class FacturaControlador
             redirect('facturas.php');
         }
 
-        $busqueda = trim((string) ($_GET['q'] ?? ''));
         $anioActual = (int) date('Y');
         $mesActual = (int) date('n');
-        $anio = (int) ($_GET['anio'] ?? $anioActual);
-        $mesGet = $_GET['mes'] ?? null;
+        $filtros = filtros_listado_tomar('facturas', 'facturas.php', ['q', 'anio', 'mes'], [
+            'q' => '',
+            'anio' => (string) $anioActual,
+            'mes' => (string) $mesActual,
+        ]);
+        $busqueda = $filtros['q'];
+        $anio = (int) $filtros['anio'];
+        $mes = (int) $filtros['mes'];
         $anios = factura_anios_disponibles();
 
         if (!in_array($anio, $anios, true)) {
             $anio = $anioActual;
         }
 
-        if ($mesGet === null || $mesGet === '') {
+        if ($mes !== 0 && ($mes < 1 || $mes > 12)) {
             $mes = $mesActual;
-        } else {
-            $mes = (int) $mesGet;
-            if ($mes !== 0 && ($mes < 1 || $mes > 12)) {
-                $mes = $mesActual;
-            }
         }
 
         factura_pago_asegurar_tabla();

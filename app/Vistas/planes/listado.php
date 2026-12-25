@@ -1,14 +1,16 @@
 <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Planes de cobro</h3>
-                            <div class="card-tools">
+                            <div class="card-tools d-flex align-items-center gap-2">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($planes))) ?></span>
                                 <a href="<?= e(url_app('plan_form.php')) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-plus-lg"></i> Nuevo plan
                                 </a>
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="get" action="<?= e(url_app('planes.php')) ?>">
+                            <form class="row g-2 align-items-center" method="post" action="<?= e(url_app('planes.php')) ?>">
+                                <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="col-md-6 col-lg-5">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -30,11 +32,11 @@
                                     </select>
                                 </div>
                                 <div class="col-auto">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Buscar</button>
+                                    <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
                                 </div>
                                 <?php if ($busqueda !== '' || $estado !== ''): ?>
                                     <div class="col-auto">
-                                        <a href="<?= e(url_app('planes.php')) ?>" class="btn btn-outline-secondary btn-sm">Limpiar</a>
+                                        <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
                                     </div>
                                 <?php endif; ?>
                             </form>

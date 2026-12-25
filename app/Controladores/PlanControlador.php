@@ -11,8 +11,12 @@ final class PlanControlador
     public static function listado(): void
     {
         $usuario = requerir_login();
-        $busqueda = trim((string) ($_GET['q'] ?? ''));
-        $estado = trim((string) ($_GET['estado'] ?? ''));
+        $filtros = filtros_listado_tomar('planes', 'planes.php', ['q', 'estado'], [
+            'q' => '',
+            'estado' => '',
+        ]);
+        $busqueda = $filtros['q'];
+        $estado = $filtros['estado'];
 
         vista_panel('planes/listado', [
             'usuario' => $usuario,

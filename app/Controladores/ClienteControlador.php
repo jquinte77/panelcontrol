@@ -12,7 +12,8 @@ final class ClienteControlador
     public static function listado(): void
     {
         $usuario = requerir_login();
-        $busqueda = trim((string) ($_GET['q'] ?? ''));
+        $filtros = filtros_listado_tomar('clientes', 'clientes.php', ['q'], ['q' => '']);
+        $busqueda = $filtros['q'];
 
         vista_panel('clientes/listado', [
             'usuario' => $usuario,

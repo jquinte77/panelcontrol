@@ -11,8 +11,12 @@ final class CobroControlador
     {
         $usuario = requerir_login();
         cobros_proceso_si_toca('panel');
-        $busqueda = trim((string) ($_GET['q'] ?? ''));
-        $estado = trim((string) ($_GET['estado'] ?? ''));
+        $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado'], [
+            'q' => '',
+            'estado' => '',
+        ]);
+        $busqueda = $filtros['q'];
+        $estado = $filtros['estado'];
 
         vista_panel('cobros/listado', [
             'usuario' => $usuario,

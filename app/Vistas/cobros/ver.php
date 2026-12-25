@@ -136,6 +136,9 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Pagos registrados</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($pagos))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body table-responsive p-0">
                             <table class="table table-sm table-striped align-middle mb-0 tabla-cobros">
@@ -178,6 +181,9 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Avisos por correo</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($avisos))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body table-responsive p-0">
                             <table class="table table-sm table-striped align-middle mb-0 tabla-cobros">

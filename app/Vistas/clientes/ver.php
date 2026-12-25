@@ -43,6 +43,9 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Planes de cobro</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($planesCliente))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body table-responsive p-0">
                             <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-planes">
@@ -96,6 +99,9 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Cobros</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($cobrosCliente))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body table-responsive p-0">
                             <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-cobros">
