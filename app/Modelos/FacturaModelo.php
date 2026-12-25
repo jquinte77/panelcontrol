@@ -110,18 +110,10 @@ function factura_listar(string $busqueda = '', int $anio = 0, int $mes = 0): arr
 function factura_anios_disponibles(): array
 {
     $anioActual = (int) date('Y');
-    $stmt = db()->prepare(
-        'SELECT DISTINCT YEAR(fecha_emision) AS anio
-         FROM facturas
-         WHERE emisor_ruc = :emisor
-         ORDER BY anio DESC'
-    );
-    $stmt->execute(['emisor' => factura_ruc_emisor()]);
-    $anios = array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    $anios = [];
 
-    if (!in_array($anioActual, $anios, true)) {
-        $anios[] = $anioActual;
-        rsort($anios);
+    for ($desplazamiento = 0; $desplazamiento < 5; $desplazamiento++) {
+        $anios[] = $anioActual - $desplazamiento;
     }
 
     return $anios;
