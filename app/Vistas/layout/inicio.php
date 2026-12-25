@@ -17,6 +17,12 @@ $flash = flash_tomar();
     <?php require __DIR__ . '/head.php'; ?>
 </head>
 <body class="layout-fixed sidebar-expand-lg sidebar-collapse bg-body-tertiary vista-compacta">
+    <div id="estadoEspera" class="estado-espera" hidden>
+        <div class="estado-espera-caja" role="status" aria-live="assertive">
+            <div class="spinner-border text-light" aria-hidden="true"></div>
+            <p class="mb-0">Procesando, espera un momento...</p>
+        </div>
+    </div>
     <div class="app-wrapper">
         <nav class="app-header navbar navbar-expand bg-body">
             <div class="container-fluid">

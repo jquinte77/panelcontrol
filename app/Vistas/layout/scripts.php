@@ -4,6 +4,19 @@
     <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
+        const formularioFacturas = document.querySelector('.formulario-subir-facturas');
+        const estadoEspera = document.getElementById('estadoEspera');
+
+        formularioFacturas?.addEventListener('submit', function () {
+          if (!estadoEspera) {
+            return;
+          }
+
+          estadoEspera.hidden = false;
+          estadoEspera.classList.add('activo');
+          document.body.classList.add('espera-activa');
+        });
+
         const sidebarWrapper = document.querySelector('.sidebar-wrapper');
         const isMobile = window.innerWidth <= 992;
 

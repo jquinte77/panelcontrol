@@ -488,3 +488,38 @@
 .login-page .form-check-label {
     font-size: 0.8rem;
 }
+
+.estado-espera {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.55);
+}
+
+.estado-espera.activo {
+    display: flex;
+}
+
+.estado-espera-caja {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    color: #fff;
+    font-size: 0.95rem;
+    text-align: center;
+    padding: 1rem 1.2rem;
+}
+
+body.espera-activa {
+    overflow: hidden;
+}
+
+@media (max-width: 991.98px) {
+    html {
+        font-size: calc(100% + 2pt);
+    }
+}
