@@ -1,3 +1,4 @@
+<div class="formulario-alta">
 <div class="card card-primary card-outline">
     <div class="card-header">
         <h3 class="card-title">Enlace de alta</h3>
@@ -70,6 +71,7 @@
             </div>
         </form>
     </div>
+</div>
 </div>
 <script>
     document.getElementById('copiarEnlaceAlta')?.addEventListener('click', async function () {
