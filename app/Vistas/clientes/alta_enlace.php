@@ -20,7 +20,7 @@
     </div>
     <div class="card-body">
         <label class="form-label" for="telefonoWhatsapp">Teléfono del cliente</label>
-        <div class="input-group input-group-sm grupo-whatsapp">
+        <div class="d-flex align-items-center justify-content-between gap-2 grupo-whatsapp">
             <input
                 type="text"
                 class="form-control form-control-sm campo-telefono-whatsapp"
@@ -47,28 +47,24 @@
         <?php endif; ?>
         <form method="post" action="<?= e(url_app('cliente_alta.php')) ?>" class="formulario-espera">
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-            <div class="row g-2 align-items-end">
-                <div class="col-md-6">
-                    <label class="form-label" for="correo">Correo del cliente</label>
-                    <input
-                        type="email"
-                        class="form-control form-control-sm<?= isset($errores['correo']) ? ' is-invalid' : '' ?>"
-                        id="correo"
-                        name="correo"
-                        value="<?= e($correo) ?>"
-                        maxlength="255"
-                        required
-                    >
-                    <?php if (isset($errores['correo'])): ?>
-                        <div class="invalid-feedback"><?= e($errores['correo']) ?></div>
-                    <?php endif; ?>
-                </div>
-                <div class="col-auto">
-                    <button type="submit" class="btn btn-primary btn-sm">
-                        <i class="bi bi-envelope"></i> Enviar enlace
-                    </button>
-                </div>
+            <label class="form-label" for="correo">Correo del cliente</label>
+            <div class="d-flex align-items-center justify-content-between gap-2 grupo-correo-alta">
+                <input
+                    type="email"
+                    class="form-control form-control-sm campo-correo-alta<?= isset($errores['correo']) ? ' is-invalid' : '' ?>"
+                    id="correo"
+                    name="correo"
+                    value="<?= e($correo) ?>"
+                    maxlength="255"
+                    required
+                >
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="bi bi-envelope"></i> Enviar enlace
+                </button>
             </div>
+            <?php if (isset($errores['correo'])): ?>
+                <div class="invalid-feedback d-block"><?= e($errores['correo']) ?></div>
+            <?php endif; ?>
         </form>
     </div>
 </div>

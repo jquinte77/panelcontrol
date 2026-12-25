@@ -224,9 +224,9 @@
     width: 6.6rem;
 }
 
-.grupo-whatsapp {
-    width: auto;
-    max-width: 100%;
+.grupo-whatsapp,
+.grupo-correo-alta {
+    width: 100%;
     flex-wrap: nowrap;
 }
 
@@ -235,8 +235,17 @@
     width: 6.6rem;
 }
 
-.grupo-whatsapp .btn {
+.campo-correo-alta {
+    flex: 1 1 16rem;
+    width: auto;
+    max-width: 22rem;
+    min-width: 0;
+}
+
+.grupo-whatsapp .btn,
+.grupo-correo-alta .btn {
     white-space: nowrap;
+    margin-left: auto;
 }
 
 .formulario-cliente .campo-correo {
@@ -560,14 +569,20 @@ body.espera-activa {
         margin-right: -0.38rem;
     }
 
-    .formulario-alta .grupo-whatsapp {
+    .formulario-alta .grupo-whatsapp,
+    .formulario-alta .grupo-correo-alta {
         width: 100%;
     }
 
     .formulario-alta .grupo-whatsapp .campo-telefono-whatsapp {
-        flex: 1 1 6.6rem;
-        width: auto;
+        flex: 0 0 6.6rem;
+        width: 6.6rem;
         min-width: 0;
         max-width: 6.6rem;
+    }
+
+    .formulario-alta .campo-correo-alta {
+        flex: 1 1 auto;
+        max-width: none;
     }
 }
