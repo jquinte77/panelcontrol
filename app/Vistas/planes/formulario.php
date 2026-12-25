@@ -110,6 +110,7 @@ $clase = static function (string $campo) use ($errores): string {
                 value="<?= e(formato_fecha($valor('fecha_inicio'))) ?>"
                 placeholder="dd/mm/yyyy"
                 maxlength="10"
+                autocomplete="off"
                 required
             >
             <?php if (isset($errores['fecha_inicio'])): ?>

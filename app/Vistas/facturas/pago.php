@@ -54,7 +54,7 @@
             <div class="row g-2">
                 <div class="col-auto">
                     <label class="form-label" for="fecha_pago">Fecha de pago</label>
-                    <input type="text" class="form-control form-control-sm campo-fecha<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" required>
+                    <input type="text" class="form-control form-control-sm campo-fecha<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" required>
                     <?php if (isset($errores['fecha_pago'])): ?>
                         <div class="invalid-feedback"><?= e($errores['fecha_pago']) ?></div>
                     <?php endif; ?>

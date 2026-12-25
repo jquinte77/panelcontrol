@@ -248,8 +248,45 @@
     max-width: 22rem;
 }
 
-.formulario-pago-factura .campo-fecha {
+.formulario-pago-factura .campo-fecha,
+.campo-fecha {
     width: 8rem;
+    cursor: pointer;
+}
+
+.flatpickr-calendar {
+    z-index: 2000;
+}
+
+[data-bs-theme="dark"] .flatpickr-calendar {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.45);
+}
+
+[data-bs-theme="dark"] .flatpickr-months .flatpickr-month,
+[data-bs-theme="dark"] .flatpickr-current-month .flatpickr-monthDropdown-months,
+[data-bs-theme="dark"] .flatpickr-weekdays,
+[data-bs-theme="dark"] span.flatpickr-weekday {
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    fill: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .flatpickr-day {
+    color: var(--bs-body-color);
+}
+
+[data-bs-theme="dark"] .flatpickr-day:hover,
+[data-bs-theme="dark"] .flatpickr-day:focus {
+    background: var(--bs-tertiary-bg);
+    border-color: var(--bs-tertiary-bg);
+}
+
+[data-bs-theme="dark"] .flatpickr-day.flatpickr-disabled,
+[data-bs-theme="dark"] .flatpickr-day.prevMonthDay,
+[data-bs-theme="dark"] .flatpickr-day.nextMonthDay {
+    color: var(--bs-secondary-color);
 }
 
 .formulario-pago-factura .campo-monto {
