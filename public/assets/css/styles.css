@@ -460,6 +460,19 @@
     width: 320px;
 }
 
+.alta-box {
+    width: 420px;
+    max-width: calc(100% - 1.5rem);
+    margin: 1.2rem auto;
+}
+
+.alta-trampa {
+    position: absolute;
+    left: -9999px;
+    height: 0;
+    overflow: hidden;
+}
+
 .login-page .login-logo {
     font-size: 1.45rem;
     margin-bottom: 0.3rem;

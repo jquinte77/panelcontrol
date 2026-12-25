@@ -6,6 +6,7 @@ require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/Modelos/ClienteModelo.php';
 require_once dirname(__DIR__) . '/Modelos/PlanModelo.php';
 require_once dirname(__DIR__) . '/Modelos/CobroModelo.php';
+require_once dirname(__DIR__) . '/Servicios/CorreoServicio.php';
 
 final class ClienteControlador
 {
@@ -87,6 +88,76 @@ final class ClienteControlador
             'menuUrlActiva' => 'clientes.php',
             'planesCliente' => plan_listar_por_cliente((int) $cliente['id']),
             'cobrosCliente' => cobro_listar_por_cliente((int) $cliente['id']),
+        ]);
+    }
+
+    public static function altaPublica(): void
+    {
+        $cliente = cliente_vacio();
+        $errores = [];
+        $registrado = false;
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            if (trim((string) ($_POST['sitio_web'] ?? '')) !== '') {
+                $registrado = true;
+            } elseif (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } else {
+                $cliente = cliente_desde_post();
+                $errores = cliente_validar($cliente, null, true);
+
+                if ($errores === []) {
+                    cliente_guardar($cliente);
+                    $registrado = true;
+                }
+            }
+        }
+
+        vista('clientes/alta_publica', [
+            'cliente' => $cliente,
+            'errores' => $errores,
+            'registrado' => $registrado,
+        ]);
+    }
+
+    public static function altaEnlace(): void
+    {
+        $usuario = requerir_login();
+        $enlace = url_absoluta('alta_cliente.php');
+        $errores = [];
+        $correo = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $correo = trim((string) ($_POST['correo'] ?? ''));
+
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
+                $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
+            } else {
+                $texto = "Hola,\r\n\r\n"
+                    . "Para darte de alta en Sayge Perú, completa tus datos en este enlace:\r\n"
+                    . $enlace . "\r\n\r\n"
+                    . "Sayge Perú\r\n";
+                $envio = correo_enviar($correo, 'Alta de cliente en Sayge Perú', $texto);
+
+                if (!empty($envio['ok'])) {
+                    flash('success', 'El enlace de alta se envió a ' . $correo . '.');
+                    redirect('cliente_alta.php');
+                }
+
+                $errores['formulario'] = 'No se pudo enviar el correo. Revisa la configuración de correo e inténtalo de nuevo.';
+            }
+        }
+
+        vista_panel('clientes/alta_enlace', [
+            'usuario' => $usuario,
+            'enlace' => $enlace,
+            'correo' => $correo,
+            'errores' => $errores,
+            'tituloPagina' => 'Alta de clientes',
+            'subtituloPagina' => 'Copia o envía el enlace para que el cliente se registre',
+            'menuUrlActiva' => 'cliente_alta.php',
         ]);
     }
 

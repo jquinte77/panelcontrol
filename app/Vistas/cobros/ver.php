@@ -45,20 +45,15 @@
                         </div>
                         <div class="card-footer d-flex flex-wrap gap-2">
                             <a href="<?= e(url_app('pagos.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
-                            <?php
-                            $puedeReintentar = $cobro['estado'] !== 'pagado' && (
-                                !empty($cobro['ultimo_error_aviso'])
-                                || ($cobro['fecha_solicitud'] === null && $cobro['fecha_aviso'] <= date('Y-m-d'))
-                                || ($cobro['fecha_solicitud'] !== null && $cobro['fecha_vencimiento'] < date('Y-m-d') && $cobro['fecha_mora'] === null)
-                            );
-                            ?>
-                            <?php if ($puedeReintentar): ?>
-                                <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>">
+                            <?php if ($cobro['estado'] !== 'pagado'): ?>
+                                <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" class="formulario-espera">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                     <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
                                     <input type="hidden" name="accion" value="aviso">
                                     <input type="hidden" name="tipo" value="<?= $cobro['fecha_solicitud'] ? ($cobro['fecha_vencimiento'] < date('Y-m-d') ? 'mora' : 'recordatorio') : 'solicitud' ?>">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Reintentar aviso</button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                                        <i class="bi bi-envelope"></i> Enviar aviso
+                                    </button>
                                 </form>
                             <?php endif; ?>
                         </div>

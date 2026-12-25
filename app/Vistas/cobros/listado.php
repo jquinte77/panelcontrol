@@ -105,6 +105,17 @@
                                                     <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
+                                                    <?php if ($cobro['estado'] !== 'pagado'): ?>
+                                                        <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" class="d-inline formulario-espera">
+                                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                                            <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
+                                                            <input type="hidden" name="accion" value="aviso">
+                                                            <input type="hidden" name="tipo" value="<?= $cobro['fecha_solicitud'] ? ($cobro['fecha_vencimiento'] < date('Y-m-d') ? 'mora' : 'recordatorio') : 'solicitud' ?>">
+                                                            <button type="submit" class="btn btn-outline-primary btn-sm" title="Enviar aviso">
+                                                                <i class="bi bi-envelope"></i>
+                                                            </button>
+                                                        </form>
+                                                    <?php endif; ?>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>

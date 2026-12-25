@@ -7,7 +7,7 @@
         const formularioFacturas = document.querySelector('.formulario-subir-facturas');
         const estadoEspera = document.getElementById('estadoEspera');
 
-        formularioFacturas?.addEventListener('submit', function () {
+        const mostrarEspera = function () {
           if (!estadoEspera) {
             return;
           }
@@ -15,6 +15,11 @@
           estadoEspera.hidden = false;
           estadoEspera.classList.add('activo');
           document.body.classList.add('espera-activa');
+        };
+
+        formularioFacturas?.addEventListener('submit', mostrarEspera);
+        document.querySelectorAll('.formulario-espera').forEach(function (formulario) {
+          formulario.addEventListener('submit', mostrarEspera);
         });
 
         const sidebarWrapper = document.querySelector('.sidebar-wrapper');

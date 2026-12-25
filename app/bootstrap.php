@@ -98,6 +98,16 @@ function frente_publico(): string
     return rtrim(base_publica(), '/') . '/index.php';
 }
 
+function url_absoluta(string $destino): string
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || ((string) ($_SERVER['SERVER_PORT'] ?? '') === '443')
+        || strtolower((string) ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    $host = trim((string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+
+    return ($https ? 'https://' : 'http://') . $host . url_app($destino);
+}
+
 function url_app(string $destino): string
 {
     $destino = trim($destino);

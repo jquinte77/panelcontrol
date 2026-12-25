@@ -4,8 +4,23 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/bootstrap.php';
 
+function menu_asegurar_alta_cliente(): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT id, \'opcion\', \'clientes_alta\', \'Alta de clientes\', \'Enlace para que el cliente se registre\', \'cliente_alta.php\', \'bi-link-45deg\', 3, 1, 1, 1
+         FROM opcionesmenu
+         WHERE codigo = \'cat_clientes\'
+           AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'clientes_alta\')'
+    );
+    $stmt->execute();
+}
+
 function menu_sidebar(): array
 {
+    menu_asegurar_alta_cliente();
+
     $stmt = db()->query(
         'SELECT id, padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel,
                 abre_nueva_pestana, css_clase

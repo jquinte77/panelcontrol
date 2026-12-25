@@ -55,7 +55,7 @@ function cliente_desde_post(): array
     ];
 }
 
-function cliente_validar(array $datos, ?int $exceptoId = null): array
+function cliente_validar(array $datos, ?int $exceptoId = null, bool $correoObligatorio = false): array
 {
     $errores = [];
 
@@ -75,10 +75,12 @@ function cliente_validar(array $datos, ?int $exceptoId = null): array
         $errores['telefono'] = 'Ingresa un teléfono válido, de 6 a 20 caracteres.';
     }
 
-    if ($datos['correo'] !== '') {
-        if (mb_strlen($datos['correo']) > 255 || filter_var($datos['correo'], FILTER_VALIDATE_EMAIL) === false) {
-            $errores['correo'] = 'Ingresa un correo válido.';
+    if ($datos['correo'] === '') {
+        if ($correoObligatorio) {
+            $errores['correo'] = 'El correo es obligatorio para enviarte los avisos de cobro.';
         }
+    } elseif (mb_strlen($datos['correo']) > 255 || filter_var($datos['correo'], FILTER_VALIDATE_EMAIL) === false) {
+        $errores['correo'] = 'Ingresa un correo válido.';
     }
 
     return $errores;
