@@ -19,7 +19,7 @@
     </div>
     <div class="card-body">
         <label class="form-label" for="telefonoWhatsapp">Teléfono del cliente</label>
-        <div class="d-flex flex-wrap gap-2 align-items-center">
+        <div class="input-group input-group-sm grupo-whatsapp">
             <input
                 type="text"
                 class="form-control form-control-sm campo-telefono-whatsapp"

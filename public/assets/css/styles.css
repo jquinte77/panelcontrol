@@ -221,6 +221,21 @@
     width: 11rem;
 }
 
+.grupo-whatsapp {
+    width: auto;
+    max-width: 100%;
+    flex-wrap: nowrap;
+}
+
+.grupo-whatsapp .campo-telefono-whatsapp {
+    flex: 0 0 11rem;
+    width: 11rem;
+}
+
+.grupo-whatsapp .btn {
+    white-space: nowrap;
+}
+
 .formulario-cliente .campo-correo {
     width: 100%;
     max-width: 22rem;
