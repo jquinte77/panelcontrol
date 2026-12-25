@@ -63,7 +63,7 @@
                     <?php endif; ?>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacion" <?= $facturas === [] ? 'disabled' : '' ?>>
+                    <button type="button" class="btn btn-primary btn-sm" id="btnRelacionarFactura" <?= $facturas === [] ? 'disabled' : '' ?>>
                         Relacionar factura
                     </button>
                 </div>
@@ -96,8 +96,44 @@
     </div>
 </div>
 <script>
-    document.getElementById('modalConfirmarRelacion')?.addEventListener('show.bs.modal', function () {
+    (function () {
+        const formulario = document.getElementById('formularioRelacionarPago');
         const factura = document.getElementById('factura_id');
-        document.getElementById('confirmarFacturaPago').textContent = factura?.selectedOptions?.[0]?.textContent?.trim() || '—';
-    });
+        const boton = document.getElementById('btnRelacionarFactura');
+        const modal = document.getElementById('modalConfirmarRelacion');
+
+        const validar = function () {
+            const mensaje = factura && factura.value !== '' ? '' : 'Selecciona una factura.';
+            if (factura) {
+                factura.classList.toggle('is-invalid', mensaje !== '');
+                let aviso = factura.parentElement.querySelector('.invalid-feedback');
+                if (!aviso) {
+                    aviso = document.createElement('div');
+                    aviso.className = 'invalid-feedback';
+                    factura.insertAdjacentElement('afterend', aviso);
+                }
+                aviso.textContent = mensaje;
+                aviso.classList.toggle('d-block', mensaje !== '');
+            }
+            if (mensaje !== '') {
+                factura?.focus();
+                return false;
+            }
+            return true;
+        };
+
+        boton?.addEventListener('click', function () {
+            if (!validar()) {
+                return;
+            }
+            document.getElementById('confirmarFacturaPago').textContent = factura.selectedOptions?.[0]?.textContent?.trim() || '—';
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+
+        formulario?.addEventListener('submit', function (evento) {
+            if (!validar()) {
+                evento.preventDefault();
+            }
+        });
+    })();
 </script>

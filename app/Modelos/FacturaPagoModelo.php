@@ -7,6 +7,8 @@ require_once __DIR__ . '/FacturaModelo.php';
 require_once __DIR__ . '/CobroModelo.php';
 
 const FACTURA_PAGO_MAX_BYTES = 8388608;
+const FACTURA_PAGO_IMAGEN_MAX_LADO = 1600;
+const FACTURA_PAGO_JPEG_CALIDAD = 80;
 
 function factura_pago_asegurar_tabla(): void
 {
@@ -238,10 +240,7 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
         $nombreArchivo = 'factura_' . (int) $factura['id'] . '_' . date('YmdHis') . '.' . $extension;
         $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
         $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
-
-        if (!move_uploaded_file($tmp, $destino)) {
-            throw new RuntimeException('No se pudo guardar el comprobante de pago.');
-        }
+        factura_pago_guardar_subida($tmp, $destino, $mime);
     }
 
     if ($nombreArchivo === '') {
@@ -295,15 +294,114 @@ function factura_pago_guardar_archivo(array $archivo, string $prefijo): array
     $nombreArchivo = $prefijo . '_' . date('YmdHis') . '.' . $extension;
     $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
     $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
-
-    if (!move_uploaded_file($tmp, $destino)) {
-        throw new RuntimeException('No se pudo guardar el comprobante de pago.');
-    }
+    factura_pago_guardar_subida($tmp, $destino, $mime);
 
     return [
         'archivo' => $nombreArchivo,
         'archivo_original' => $nombreOriginal,
     ];
+}
+
+function factura_pago_guardar_subida(string $tmp, string $destino, string $mime): void
+{
+    if ($mime === 'image/jpeg' || $mime === 'image/png') {
+        if (factura_pago_reducir_imagen($tmp, $destino, $mime)) {
+            return;
+        }
+    }
+
+    if (!move_uploaded_file($tmp, $destino)) {
+        throw new RuntimeException('No se pudo guardar el comprobante de pago.');
+    }
+}
+
+function factura_pago_reducir_imagen(string $origen, string $destino, string $mime): bool
+{
+    if (!extension_loaded('gd')) {
+        return false;
+    }
+
+    $imagen = $mime === 'image/png' ? @imagecreatefrompng($origen) : @imagecreatefromjpeg($origen);
+    if ($imagen === false) {
+        return false;
+    }
+
+    if ($mime === 'image/jpeg') {
+        $imagen = factura_pago_orientar_jpeg($imagen, $origen);
+    }
+
+    $ancho = imagesx($imagen);
+    $alto = imagesy($imagen);
+    $ladoMayor = max($ancho, $alto);
+    $reducida = $imagen;
+
+    if ($ladoMayor > FACTURA_PAGO_IMAGEN_MAX_LADO) {
+        $escala = FACTURA_PAGO_IMAGEN_MAX_LADO / $ladoMayor;
+        $nuevoAncho = max(1, (int) round($ancho * $escala));
+        $nuevoAlto = max(1, (int) round($alto * $escala));
+        $lienzo = imagecreatetruecolor($nuevoAncho, $nuevoAlto);
+        if ($lienzo === false) {
+            imagedestroy($imagen);
+            return false;
+        }
+
+        if ($mime === 'image/png') {
+            imagealphablending($lienzo, false);
+            imagesavealpha($lienzo, true);
+            $transparente = imagecolorallocatealpha($lienzo, 0, 0, 0, 127);
+            if ($transparente !== false) {
+                imagefilledrectangle($lienzo, 0, 0, $nuevoAncho, $nuevoAlto, $transparente);
+            }
+        }
+
+        imagecopyresampled($lienzo, $imagen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
+        imagedestroy($imagen);
+        $reducida = $lienzo;
+    }
+
+    $guardada = $mime === 'image/png'
+        ? imagepng($reducida, $destino, 8)
+        : imagejpeg($reducida, $destino, FACTURA_PAGO_JPEG_CALIDAD);
+    imagedestroy($reducida);
+
+    if (!$guardada || !is_file($destino)) {
+        if (is_file($destino)) {
+            unlink($destino);
+        }
+        return false;
+    }
+
+    $tamanoOriginal = (int) filesize($origen);
+    $tamanoNuevo = (int) filesize($destino);
+    if ($ladoMayor <= FACTURA_PAGO_IMAGEN_MAX_LADO && $tamanoNuevo >= $tamanoOriginal) {
+        unlink($destino);
+        return false;
+    }
+
+    return true;
+}
+
+function factura_pago_orientar_jpeg(GdImage $imagen, string $origen): GdImage
+{
+    if (!function_exists('exif_read_data')) {
+        return $imagen;
+    }
+
+    $exif = @exif_read_data($origen);
+    $orientacion = (int) ($exif['Orientation'] ?? 1);
+    $rotada = match ($orientacion) {
+        3 => imagerotate($imagen, 180, 0),
+        6 => imagerotate($imagen, -90, 0),
+        8 => imagerotate($imagen, 90, 0),
+        default => $imagen,
+    };
+
+    if ($rotada instanceof GdImage && $rotada !== $imagen) {
+        imagedestroy($imagen);
+        return $rotada;
+    }
+
+    return $imagen;
 }
 
 function factura_pago_guardar_suelto(array $datos, array $archivo): int

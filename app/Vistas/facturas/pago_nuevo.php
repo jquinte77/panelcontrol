@@ -56,7 +56,7 @@
                 </div>
             </div>
             <div class="d-flex gap-2 mt-2">
-                <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarPago" data-bs-toggle="modal" data-bs-target="#modalConfirmarPago">
+                <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarPago">
                     <i class="bi bi-check-lg"></i> Guardar pago
                 </button>
             </div>
@@ -92,14 +92,97 @@
     </div>
 </div>
 <script>
-    document.getElementById('modalConfirmarPago')?.addEventListener('show.bs.modal', function () {
+    (function () {
+        const formulario = document.getElementById('formularioPagoFactura');
+        const modal = document.getElementById('modalConfirmarPago');
+        const boton = document.getElementById('btnConfirmarPago');
         const fecha = document.getElementById('fecha_pago');
         const monto = document.getElementById('monto');
         const medio = document.getElementById('medio_pago');
         const archivo = document.getElementById('comprobante');
-        document.getElementById('confirmarFechaPago').textContent = fecha?.value || '—';
-        document.getElementById('confirmarMontoPago').textContent = monto?.value || '—';
-        document.getElementById('confirmarMedioPago').textContent = medio?.selectedOptions?.[0]?.textContent || '—';
-        document.getElementById('confirmarArchivoPago').textContent = archivo?.files?.[0]?.name || 'Sin archivo';
-    });
+        const nota = document.getElementById('nota');
+
+        const marcar = function (campo, mensaje) {
+            if (!campo) {
+                return;
+            }
+            campo.classList.toggle('is-invalid', mensaje !== '');
+            let aviso = campo.parentElement.querySelector('.invalid-feedback');
+            if (!aviso) {
+                aviso = document.createElement('div');
+                aviso.className = 'invalid-feedback';
+                campo.insertAdjacentElement('afterend', aviso);
+            }
+            aviso.textContent = mensaje;
+            aviso.classList.toggle('d-block', mensaje !== '');
+        };
+
+        const fechaValida = function (valor) {
+            const partes = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+            if (!partes) {
+                return false;
+            }
+            const dia = Number(partes[1]);
+            const mes = Number(partes[2]);
+            const anio = Number(partes[3]);
+            const fechaCampo = new Date(anio, mes - 1, dia);
+            return fechaCampo.getFullYear() === anio && fechaCampo.getMonth() === mes - 1 && fechaCampo.getDate() === dia;
+        };
+
+        const validar = function () {
+            let primero = null;
+            const revisar = function (campo, mensaje) {
+                marcar(campo, mensaje);
+                if (mensaje !== '' && primero === null) {
+                    primero = campo;
+                }
+            };
+
+            revisar(fecha, fechaValida(fecha.value) ? '' : 'Ingresa una fecha de pago válida.');
+
+            let valorMonto = monto.value.trim().replace(/\s/g, '');
+            if (valorMonto.includes(',') && !valorMonto.includes('.')) {
+                valorMonto = valorMonto.replace(',', '.');
+            }
+            revisar(monto, /^\d+(\.\d{1,2})?$/.test(valorMonto) && Number(valorMonto) > 0 ? '' : 'El monto debe ser mayor que cero.');
+            revisar(medio, medio.value !== '' ? '' : 'Selecciona el medio de pago.');
+
+            const comprobante = archivo.files?.[0];
+            let mensajeArchivo = '';
+            if (!comprobante) {
+                mensajeArchivo = 'Adjunta el comprobante JPG, PNG o PDF que envió el cliente.';
+            } else if (!/\.(jpg|jpeg|png|pdf)$/i.test(comprobante.name)) {
+                mensajeArchivo = 'El comprobante debe ser JPG, PNG o PDF.';
+            } else if (comprobante.size <= 0) {
+                mensajeArchivo = 'El comprobante está vacío.';
+            } else if (comprobante.size > 8388608) {
+                mensajeArchivo = 'El comprobante no puede superar 8 MB.';
+            }
+            revisar(archivo, mensajeArchivo);
+            revisar(nota, nota.value.length > 255 ? 'La nota no puede superar 255 caracteres.' : '');
+
+            if (primero) {
+                primero.focus();
+                return false;
+            }
+            return true;
+        };
+
+        boton?.addEventListener('click', function () {
+            if (!validar()) {
+                return;
+            }
+            document.getElementById('confirmarFechaPago').textContent = fecha.value;
+            document.getElementById('confirmarMontoPago').textContent = monto.value;
+            document.getElementById('confirmarMedioPago').textContent = medio.selectedOptions?.[0]?.textContent || '—';
+            document.getElementById('confirmarArchivoPago').textContent = archivo.files?.[0]?.name || 'Sin archivo';
+            bootstrap.Modal.getOrCreateInstance(modal).show();
+        });
+
+        formulario?.addEventListener('submit', function (evento) {
+            if (!validar()) {
+                evento.preventDefault();
+            }
+        });
+    })();
 </script>
