@@ -219,6 +219,34 @@
     max-width: 22rem;
 }
 
+.formulario-pago-factura .campo-fecha {
+    width: 8rem;
+}
+
+.formulario-pago-factura .campo-monto {
+    width: 8.4rem;
+}
+
+.formulario-pago-factura .combo-medio {
+    width: 10.2rem;
+}
+
+.formulario-pago-factura .campo-comprobante {
+    max-width: 28rem;
+}
+
+.comprobante-pago-img {
+    max-width: 100%;
+    max-height: 32rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.comprobante-pago-pdf {
+    width: 100%;
+    min-height: 32rem;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
 .vista-compacta .form-control,
 .vista-compacta .form-select,
 .vista-compacta .input-group-text,

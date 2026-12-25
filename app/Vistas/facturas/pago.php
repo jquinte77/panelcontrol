@@ -1,0 +1,147 @@
+<div class="card card-primary card-outline">
+    <div class="card-header">
+        <h3 class="card-title"><?= $pagoExistente ? 'Actualizar pago' : 'Registrar pago' ?></h3>
+        <div class="card-tools">
+            <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <?php if (isset($errores['formulario'])): ?>
+            <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
+        <?php endif; ?>
+
+        <dl class="row mb-2 small ficha-datos">
+            <dt class="col-sm-3">Factura</dt>
+            <dd class="col-sm-9"><?= e((string) $factura['serie_numero']) ?></dd>
+            <dt class="col-sm-3">Cliente</dt>
+            <dd class="col-sm-9"><?= e((string) $factura['cliente_razon_social']) ?></dd>
+            <dt class="col-sm-3">Total</dt>
+            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($factura['total'])) ?></dd>
+        </dl>
+
+        <form method="post" action="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" enctype="multipart/form-data" class="formulario-pago-factura" id="formularioPagoFactura" novalidate>
+            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+            <input type="hidden" name="id" value="<?= (int) $factura['id'] ?>">
+            <div class="row g-2">
+                <div class="col-auto">
+                    <label class="form-label" for="fecha_pago">Fecha de pago</label>
+                    <input type="text" class="form-control form-control-sm campo-fecha<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" required>
+                    <?php if (isset($errores['fecha_pago'])): ?>
+                        <div class="invalid-feedback"><?= e($errores['fecha_pago']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label" for="monto">Monto</label>
+                    <input type="text" class="form-control form-control-sm campo-monto<?= isset($errores['monto']) ? ' is-invalid' : '' ?>" id="monto" name="monto" value="<?= e((string) $pago['monto']) ?>" inputmode="decimal" required>
+                    <?php if (isset($errores['monto'])): ?>
+                        <div class="invalid-feedback"><?= e($errores['monto']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-auto">
+                    <label class="form-label" for="medio_pago">Medio de pago</label>
+                    <select class="form-select form-select-sm combo-medio<?= isset($errores['medio_pago']) ? ' is-invalid' : '' ?>" id="medio_pago" name="medio_pago" required>
+                        <?php foreach (cobro_medios_pago() as $codigo => $etiqueta): ?>
+                            <option value="<?= e($codigo) ?>" <?= $pago['medio_pago'] === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errores['medio_pago'])): ?>
+                        <div class="invalid-feedback"><?= e($errores['medio_pago']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="comprobante">Comprobante JPG, PNG o PDF</label>
+                    <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" <?= $pagoExistente ? '' : 'required' ?>>
+                    <?php if (isset($errores['comprobante'])): ?>
+                        <div class="invalid-feedback d-block"><?= e($errores['comprobante']) ?></div>
+                    <?php endif; ?>
+                    <?php if ($pagoExistente): ?>
+                        <div class="form-text">Si no eliges otro archivo, se conserva el comprobante actual.</div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-12 col-md-6">
+                    <label class="form-label" for="nota">Nota</label>
+                    <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" value="<?= e((string) $pago['nota']) ?>" maxlength="255">
+                    <?php if (isset($errores['nota'])): ?>
+                        <div class="invalid-feedback"><?= e($errores['nota']) ?></div>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="d-flex gap-2 mt-2">
+                <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarPago" data-bs-toggle="modal" data-bs-target="#modalConfirmarPago">
+                    <i class="bi bi-check-lg"></i> Guardar pago
+                </button>
+                <?php if ($pagoExistente): ?>
+                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
+                        <i class="bi bi-paperclip"></i> Ver comprobante
+                    </a>
+                <?php endif; ?>
+            </div>
+        </form>
+    </div>
+</div>
+
+<?php if ($pagoExistente): ?>
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Comprobante registrado</h3>
+    </div>
+    <div class="card-body">
+        <p class="mb-2 small">
+            <?= e(formato_fecha((string) $pagoExistente['fecha_pago'])) ?>
+            · <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($pagoExistente['monto'])) ?>
+            · <?= e(cobro_etiqueta_medio((string) $pagoExistente['medio_pago'])) ?>
+            · <?= e((string) $pagoExistente['archivo_original']) ?>
+        </p>
+        <?php if (str_ends_with(strtolower((string) $pagoExistente['archivo']), '.pdf')): ?>
+            <iframe class="comprobante-pago-pdf" src="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" title="Comprobante de pago"></iframe>
+        <?php else: ?>
+            <a href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
+                <img class="comprobante-pago-img" src="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" alt="Comprobante de pago">
+            </a>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
+<div class="modal fade" id="modalConfirmarPago" tabindex="-1" aria-labelledby="modalConfirmarPagoTitulo" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalConfirmarPagoTitulo">Confirmar pago</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">¿Confirmas <?= $pagoExistente ? 'la actualización' : 'el registro' ?> del pago de la factura <strong><?= e((string) $factura['serie_numero']) ?></strong>?</p>
+                <dl class="row mb-0 small">
+                    <dt class="col-4">Cliente</dt>
+                    <dd class="col-8"><?= e((string) $factura['cliente_razon_social']) ?></dd>
+                    <dt class="col-4">Fecha</dt>
+                    <dd class="col-8" id="confirmarFechaPago">—</dd>
+                    <dt class="col-4">Monto</dt>
+                    <dd class="col-8" id="confirmarMontoPago">—</dd>
+                    <dt class="col-4">Medio</dt>
+                    <dd class="col-8" id="confirmarMedioPago">—</dd>
+                    <dt class="col-4">Comprobante</dt>
+                    <dd class="col-8" id="confirmarArchivoPago">—</dd>
+                </dl>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                <button type="submit" class="btn btn-primary btn-sm" form="formularioPagoFactura">Confirmar pago</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    document.getElementById('modalConfirmarPago')?.addEventListener('show.bs.modal', function () {
+        const fecha = document.getElementById('fecha_pago');
+        const monto = document.getElementById('monto');
+        const medio = document.getElementById('medio_pago');
+        const archivo = document.getElementById('comprobante');
+        const archivoActual = <?= json_encode((string) ($pagoExistente['archivo_original'] ?? ''), JSON_UNESCAPED_UNICODE) ?>;
+        document.getElementById('confirmarFechaPago').textContent = fecha?.value || '—';
+        document.getElementById('confirmarMontoPago').textContent = <?= json_encode((string) $factura['moneda']) ?> + ' ' + (monto?.value || '—');
+        document.getElementById('confirmarMedioPago').textContent = medio?.selectedOptions?.[0]?.textContent || '—';
+        document.getElementById('confirmarArchivoPago').textContent = archivo?.files?.[0]?.name || archivoActual || 'Sin archivo';
+    });
+</script>

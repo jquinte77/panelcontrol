@@ -6,6 +6,10 @@
 /uploads/facturas/*
 !/uploads/facturas/.htaccess
 
+# Comprobantes de pago enviados por clientes
+/uploads/pagos/*
+!/uploads/pagos/.htaccess
+
 # Copia anterior a la reorganización MVC
 /_antes_mvc/
 

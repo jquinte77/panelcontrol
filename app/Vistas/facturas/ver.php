@@ -2,6 +2,9 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos de la factura</h3>
                             <div class="card-tools">
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">
+                                    <?= !empty($pago) ? 'Ver pago' : 'Registrar pago' ?>
+                                </a>
                                 <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
                             </div>
                         </div>
@@ -58,6 +61,28 @@
                                     <?php endif; ?>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Pago del cliente</h3>
+                        </div>
+                        <div class="card-body">
+                            <?php if (empty($pago)): ?>
+                                <p class="mb-2 small text-secondary">Todavía no se registró el comprobante de pago.</p>
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">Registrar pago</a>
+                            <?php else: ?>
+                                <p class="mb-2 small">
+                                    <span class="badge text-bg-success">Pagado</span>
+                                    · <?= e(formato_fecha((string) $pago['fecha_pago'])) ?>
+                                    · <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($pago['monto'])) ?>
+                                    · <?= e(cobro_etiqueta_medio((string) $pago['medio_pago'])) ?>
+                                </p>
+                                <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
+                                    <i class="bi bi-paperclip"></i> Ver comprobante
+                                </a>
+                            <?php endif; ?>
                         </div>
                     </div>
 

@@ -87,13 +87,14 @@
                                         <th>Documento</th>
                                         <th class="col-moneda">Moneda</th>
                                         <th class="text-end col-importe">Importe</th>
+                                        <th>Pago</th>
                                         <th class="text-end">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php if ($facturas === []): ?>
                                         <tr>
-                                            <td colspan="7" class="text-center text-secondary py-2">
+                                            <td colspan="9" class="text-center text-secondary py-2">
                                                 <?php
                                                 if ($busqueda !== '') {
                                                     echo 'No hay facturas que coincidan con los filtros.';
@@ -110,6 +111,7 @@
                                             <?php
                                             $facturaId = (int) $factura['id'];
                                             $items = $itemsPorFactura[$facturaId] ?? [];
+                                            $pagoFactura = $pagosPorFactura[$facturaId] ?? null;
                                             $detalleId = 'detalle-factura-' . $facturaId;
                                             ?>
                                             <tr>
@@ -119,6 +121,13 @@
                                                 <td><?= e((string) $factura['cliente_documento']) ?></td>
                                                 <td class="col-moneda"><?= e((string) $factura['moneda']) ?></td>
                                                 <td class="text-end col-importe"><?= e(factura_importe($factura['total'])) ?></td>
+                                                <td>
+                                                    <?php if ($pagoFactura): ?>
+                                                        <span class="badge text-bg-success">Pagado</span>
+                                                    <?php else: ?>
+                                                        <span class="badge text-bg-warning">Pendiente</span>
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td class="text-end">
                                                     <button
                                                         type="button"
@@ -133,10 +142,18 @@
                                                     <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_ver.php?id=' . $facturaId)) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
+                                                    <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago.php?id=' . $facturaId)) ?>" title="<?= $pagoFactura ? 'Ver o actualizar pago' : 'Registrar pago' ?>">
+                                                        <i class="bi bi-cash-coin"></i>
+                                                    </a>
+                                                    <?php if ($pagoFactura): ?>
+                                                        <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . $facturaId)) ?>" target="_blank" rel="noopener" title="Ver comprobante">
+                                                            <i class="bi bi-paperclip"></i>
+                                                        </a>
+                                                    <?php endif; ?>
                                                 </td>
                                             </tr>
                                             <tr class="fila-detalle-factura d-none" id="<?= e($detalleId) ?>">
-                                                <td colspan="7">
+                                                <td colspan="9">
                                                     <?php if ($items === []): ?>
                                                         <div class="detalle-venta-vacio">Esta factura no tiene detalle de venta.</div>
                                                     <?php else: ?>

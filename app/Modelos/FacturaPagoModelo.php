@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+require_once dirname(__DIR__) . '/bootstrap.php';
+require_once __DIR__ . '/FacturaModelo.php';
+require_once __DIR__ . '/CobroModelo.php';
+
+const FACTURA_PAGO_MAX_BYTES = 8388608;
+
+function factura_pago_asegurar_tabla(): void
+{
+    db()->exec(
+        'CREATE TABLE IF NOT EXISTS factura_pagos (
+            id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+            factura_id INT UNSIGNED NOT NULL,
+            fecha_pago DATE NOT NULL,
+            monto DECIMAL(12,2) NOT NULL,
+            medio_pago VARCHAR(40) NOT NULL,
+            nota VARCHAR(255) NULL,
+            archivo VARCHAR(255) NOT NULL,
+            archivo_original VARCHAR(255) NOT NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY (id),
+            UNIQUE KEY uk_factura_pagos_factura (factura_id),
+            CONSTRAINT fk_factura_pagos_factura
+                FOREIGN KEY (factura_id) REFERENCES facturas (id)
+                ON UPDATE CASCADE
+                ON DELETE CASCADE,
+            CONSTRAINT chk_factura_pagos_monto CHECK (monto > 0)
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
+function factura_pago_carpeta(): string
+{
+    $carpeta = dirname(__DIR__, 2) . '/uploads/pagos';
+
+    if (!is_dir($carpeta) && !mkdir($carpeta, 0775, true) && !is_dir($carpeta)) {
+        throw new RuntimeException('No se pudo crear la carpeta de comprobantes de pago.');
+    }
+
+    if (!is_writable($carpeta)) {
+        throw new RuntimeException('La carpeta uploads/pagos no tiene permiso de escritura.');
+    }
+
+    return $carpeta;
+}
+
+function factura_pago_por_factura(int $facturaId): ?array
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->prepare('SELECT * FROM factura_pagos WHERE factura_id = :factura_id LIMIT 1');
+    $stmt->execute(['factura_id' => $facturaId]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
+function factura_pagos_de_listado(array $facturas): array
+{
+    factura_pago_asegurar_tabla();
+
+    if ($facturas === []) {
+        return [];
+    }
+
+    $ids = array_map(static fn(array $factura): int => (int) $factura['id'], $facturas);
+    $marcadores = implode(',', array_fill(0, count($ids), '?'));
+    $stmt = db()->prepare(
+        "SELECT factura_id, fecha_pago, monto, medio_pago, archivo, archivo_original
+         FROM factura_pagos
+         WHERE factura_id IN ($marcadores)"
+    );
+    $stmt->execute($ids);
+
+    $pagos = [];
+    foreach ($stmt->fetchAll() as $pago) {
+        $pagos[(int) $pago['factura_id']] = $pago;
+    }
+
+    return $pagos;
+}
+
+function factura_pago_desde_post(): array
+{
+    $monto = str_replace(' ', '', trim((string) ($_POST['monto'] ?? '')));
+    if (str_contains($monto, ',') && !str_contains($monto, '.')) {
+        $monto = str_replace(',', '.', $monto);
+    }
+
+    return [
+        'fecha_pago' => fecha_a_iso(trim((string) ($_POST['fecha_pago'] ?? ''))),
+        'monto' => $monto,
+        'medio_pago' => trim((string) ($_POST['medio_pago'] ?? '')),
+        'nota' => trim((string) ($_POST['nota'] ?? '')),
+    ];
+}
+
+function factura_pago_validar(array $datos, array $factura, ?array $archivo, bool $archivoObligatorio): array
+{
+    $errores = [];
+    $fecha = DateTimeImmutable::createFromFormat('Y-m-d', $datos['fecha_pago']);
+    if ($fecha === false || $fecha->format('Y-m-d') !== $datos['fecha_pago']) {
+        $errores['fecha_pago'] = 'Ingresa una fecha de pago válida.';
+    }
+
+    if ($datos['monto'] === '' || !is_numeric($datos['monto']) || (float) $datos['monto'] <= 0) {
+        $errores['monto'] = 'El monto debe ser mayor que cero.';
+    } elseif ((float) $datos['monto'] > (float) $factura['total'] + 0.009) {
+        $errores['monto'] = 'El monto no puede superar el total de la factura.';
+    }
+
+    if (!isset(cobro_medios_pago()[$datos['medio_pago']])) {
+        $errores['medio_pago'] = 'Selecciona el medio de pago.';
+    }
+
+    if (mb_strlen($datos['nota']) > 255) {
+        $errores['nota'] = 'La nota no puede superar 255 caracteres.';
+    }
+
+    $errorArchivo = (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($errorArchivo === UPLOAD_ERR_NO_FILE) {
+        if ($archivoObligatorio) {
+            $errores['comprobante'] = 'Adjunta el comprobante JPG, PNG o PDF que envió el cliente.';
+        }
+    } elseif ($errorArchivo !== UPLOAD_ERR_OK) {
+        $errores['comprobante'] = factura_error_subida($errorArchivo);
+    } else {
+        $validacion = factura_pago_validar_archivo($archivo);
+        if ($validacion !== null) {
+            $errores['comprobante'] = $validacion;
+        }
+    }
+
+    return $errores;
+}
+
+function factura_pago_validar_archivo(array $archivo): ?string
+{
+    $tamano = (int) ($archivo['size'] ?? 0);
+    if ($tamano <= 0) {
+        return 'El comprobante está vacío.';
+    }
+    if ($tamano > FACTURA_PAGO_MAX_BYTES) {
+        return 'El comprobante no puede superar 8 MB.';
+    }
+
+    $tmp = (string) ($archivo['tmp_name'] ?? '');
+    if ($tmp === '' || !is_uploaded_file($tmp)) {
+        return 'No se pudo leer el comprobante subido.';
+    }
+
+    $finfo = new finfo(FILEINFO_MIME_TYPE);
+    $mime = (string) $finfo->file($tmp);
+    $permitidos = [
+        'image/jpeg' => true,
+        'image/png' => true,
+        'application/pdf' => true,
+    ];
+
+    if (!isset($permitidos[$mime])) {
+        return 'El comprobante debe ser JPG, PNG o PDF.';
+    }
+
+    return null;
+}
+
+function factura_pago_extension(string $mime): string
+{
+    return match ($mime) {
+        'image/png' => 'png',
+        'application/pdf' => 'pdf',
+        default => 'jpg',
+    };
+}
+
+function factura_pago_guardar(array $factura, array $datos, ?array $archivo): void
+{
+    factura_pago_asegurar_tabla();
+    $existente = factura_pago_por_factura((int) $factura['id']);
+    $nombreArchivo = (string) ($existente['archivo'] ?? '');
+    $nombreOriginal = (string) ($existente['archivo_original'] ?? '');
+    $archivoAnterior = $nombreArchivo;
+
+    if (is_array($archivo) && (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
+        $tmp = (string) $archivo['tmp_name'];
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mime = (string) $finfo->file($tmp);
+        $extension = factura_pago_extension($mime);
+        $nombreArchivo = 'factura_' . (int) $factura['id'] . '_' . date('YmdHis') . '.' . $extension;
+        $nombreOriginal = basename((string) ($archivo['name'] ?? $nombreArchivo));
+        $destino = factura_pago_carpeta() . '/' . $nombreArchivo;
+
+        if (!move_uploaded_file($tmp, $destino)) {
+            throw new RuntimeException('No se pudo guardar el comprobante de pago.');
+        }
+    }
+
+    if ($nombreArchivo === '') {
+        throw new RuntimeException('Falta el comprobante de pago.');
+    }
+
+    if ($existente === null) {
+        $stmt = db()->prepare(
+            'INSERT INTO factura_pagos
+                (factura_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original)
+             VALUES
+                (:factura_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original)'
+        );
+    } else {
+        $stmt = db()->prepare(
+            'UPDATE factura_pagos
+             SET fecha_pago = :fecha_pago,
+                 monto = :monto,
+                 medio_pago = :medio_pago,
+                 nota = :nota,
+                 archivo = :archivo,
+                 archivo_original = :archivo_original
+             WHERE factura_id = :factura_id'
+        );
+    }
+
+    $stmt->execute([
+        'factura_id' => (int) $factura['id'],
+        'fecha_pago' => $datos['fecha_pago'],
+        'monto' => number_format((float) $datos['monto'], 2, '.', ''),
+        'medio_pago' => $datos['medio_pago'],
+        'nota' => $datos['nota'] !== '' ? $datos['nota'] : null,
+        'archivo' => $nombreArchivo,
+        'archivo_original' => $nombreOriginal,
+    ]);
+
+    if ($archivoAnterior !== '' && $archivoAnterior !== $nombreArchivo) {
+        $rutaAnterior = factura_pago_carpeta() . '/' . $archivoAnterior;
+        if (is_file($rutaAnterior)) {
+            unlink($rutaAnterior);
+        }
+    }
+}
+
+function factura_pago_ruta_archivo(array $pago): ?string
+{
+    $nombre = basename((string) ($pago['archivo'] ?? ''));
+    if ($nombre === '' || !preg_match('/^factura_\d+_\d+\.(jpg|png|pdf)$/', $nombre)) {
+        return null;
+    }
+
+    $base = realpath(factura_pago_carpeta());
+    $archivo = realpath(factura_pago_carpeta() . '/' . $nombre);
+    if ($base === false || $archivo === false || !is_file($archivo)) {
+        return null;
+    }
+
+    $baseNormal = str_replace('\\', '/', $base);
+    $archivoNormal = str_replace('\\', '/', $archivo);
+    if ($archivoNormal !== $baseNormal && !str_starts_with($archivoNormal, $baseNormal . '/')) {
+        return null;
+    }
+
+    return $archivo;
+}
+
+function factura_pago_mime(string $archivo): string
+{
+    return match (strtolower((string) pathinfo($archivo, PATHINFO_EXTENSION))) {
+        'png' => 'image/png',
+        'pdf' => 'application/pdf',
+        default => 'image/jpeg',
+    };
+}
