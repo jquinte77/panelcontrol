@@ -96,6 +96,22 @@
     }
   };
 
+  const ocultarSidebar = function () {
+    if (!document.body.classList.contains('sidebar-open')) {
+      return;
+    }
+    const sidebar = document.querySelector('.app-sidebar');
+    const instancia = sidebar && window.adminlte?.PushMenu
+      ? (window.adminlte.PushMenu.getInstance(sidebar) || window.adminlte.PushMenu.getOrCreateInstance(sidebar))
+      : null;
+    if (instancia) {
+      instancia.collapse();
+      return;
+    }
+    document.body.classList.remove('sidebar-open');
+    document.body.classList.add('sidebar-collapse');
+  };
+
   const ocultarEspera = function () {
     const espera = document.getElementById('estadoEspera');
     if (!espera) {
@@ -133,6 +149,7 @@
     }
 
     window.scrollTo(0, 0);
+    ocultarSidebar();
   };
 
   const pedirFragmento = async function (url, opciones) {

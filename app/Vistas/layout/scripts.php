@@ -9,7 +9,7 @@
     <script src="<?= e(asset('assets/js/consulta_ruc.js')) ?>?v=ruc2"></script>
     <script src="<?= e(asset('assets/js/listado_ajax.js')) ?>?v=ajax3"></script>
     <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>?v=detalle3"></script>
-    <script src="<?= e(asset('assets/js/navegacion_ajax.js')) ?>?v=nav1"></script>
+    <script src="<?= e(asset('assets/js/navegacion_ajax.js')) ?>?v=nav2"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
         const formularioFacturas = document.querySelector('.formulario-subir-facturas');
