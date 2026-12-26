@@ -13,6 +13,14 @@ function correo_config(): array
     return $config;
 }
 
+function correo_texto_plano(string $texto): string
+{
+    $texto = str_replace(["\r\n", "\r"], "\n", $texto);
+    $texto = preg_replace("/\n{2,}/", "\n", $texto) ?? $texto;
+
+    return str_replace("\n", "\r\n", trim($texto));
+}
+
 function correo_enviar(string $destino, string $asunto, string $texto): array
 {
     $config = correo_config();
@@ -100,7 +108,7 @@ function correo_enviar(string $destino, string $asunto, string $texto): array
             . "Content-Type: text/plain; charset=UTF-8\r\n"
             . "Content-Transfer-Encoding: 8bit\r\n"
             . "\r\n"
-            . str_replace(["\r\n", "\n"], "\r\n", $texto)
+            . correo_texto_plano($texto)
             . "\r\n.\r\n";
         fwrite($socket, $mensaje);
 

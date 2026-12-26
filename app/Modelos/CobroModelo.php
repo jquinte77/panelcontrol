@@ -65,6 +65,84 @@ function cobro_saldo(array $cobro): float
     return max(0, round((float) $cobro['monto'] - (float) $cobro['monto_pagado'], 2));
 }
 
+function cobro_asegurar_enlace(): void
+{
+    $columna = db()->query("SHOW COLUMNS FROM cobros LIKE 'enlace_token'")->fetch();
+    if ($columna) {
+        return;
+    }
+
+    db()->exec('ALTER TABLE cobros ADD enlace_token VARCHAR(32) NULL AFTER asunto_aviso');
+    db()->exec('CREATE UNIQUE INDEX uk_cobros_enlace ON cobros (enlace_token)');
+}
+
+function cobro_token(int $cobroId): string
+{
+    cobro_asegurar_enlace();
+    $stmt = db()->prepare('SELECT enlace_token FROM cobros WHERE id = :id LIMIT 1');
+    $stmt->execute(['id' => $cobroId]);
+    $token = trim((string) $stmt->fetchColumn());
+
+    if ($token !== '') {
+        return $token;
+    }
+
+    $token = bin2hex(random_bytes(16));
+    $update = db()->prepare(
+        'UPDATE cobros
+         SET enlace_token = :token
+         WHERE id = :id
+           AND (enlace_token IS NULL OR enlace_token = \'\')'
+    );
+    $update->execute([
+        'token' => $token,
+        'id' => $cobroId,
+    ]);
+
+    $stmt->execute(['id' => $cobroId]);
+
+    return trim((string) $stmt->fetchColumn());
+}
+
+function cobro_url_constancia(array $cobro): string
+{
+    $ruta = 'constancia_pago.php?t=' . rawurlencode(cobro_token((int) $cobro['id']));
+    if (trim((string) ($_SERVER['HTTP_HOST'] ?? '')) !== '') {
+        return url_absoluta($ruta);
+    }
+
+    $config = function_exists('correo_config') ? correo_config() : [];
+    $base = rtrim((string) ($config['url_panel'] ?? ''), '/');
+    if ($base === '') {
+        $base = 'https://panel.saygeperu1.com/index.php';
+    }
+
+    return $base . '/' . $ruta;
+}
+
+function cobro_por_token(string $token): ?array
+{
+    cobro_asegurar_enlace();
+    $token = strtolower(trim($token));
+    if (!preg_match('/^[a-f0-9]{32}$/', $token)) {
+        return null;
+    }
+
+    $stmt = db()->prepare(
+        'SELECT co.*, c.ruc, c.razon_social, c.correo, c.telefono,
+                p.periodicidad, p.dias_aviso, p.estado AS plan_estado
+         FROM cobros co
+         INNER JOIN clientes c ON c.id = co.cliente_id
+         INNER JOIN planes_cobro p ON p.id = co.plan_id
+         WHERE co.enlace_token = :token
+         LIMIT 1'
+    );
+    $stmt->execute(['token' => $token]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
 function cobro_por_id(int $id): ?array
 {
     $stmt = db()->prepare(
@@ -159,11 +237,40 @@ function cobro_avisos(int $cobroId): array
     return $stmt->fetchAll();
 }
 
+function cobro_pago_asegurar_comprobante(): void
+{
+    $columnas = db()->query('SHOW COLUMNS FROM cobro_pagos')->fetchAll();
+    $nombres = array_column($columnas, 'Field');
+
+    if (!in_array('archivo', $nombres, true)) {
+        db()->exec('ALTER TABLE cobro_pagos ADD archivo VARCHAR(255) NULL AFTER nota');
+    }
+    if (!in_array('archivo_original', $nombres, true)) {
+        db()->exec('ALTER TABLE cobro_pagos ADD archivo_original VARCHAR(255) NULL AFTER archivo');
+    }
+}
+
+function cobro_pago_por_id(int $id): ?array
+{
+    cobro_pago_asegurar_comprobante();
+    $stmt = db()->prepare(
+        'SELECT id, cobro_id, archivo, archivo_original
+         FROM cobro_pagos
+         WHERE id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $id]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
 function cobro_pagos(int $cobroId): array
 {
+    cobro_pago_asegurar_comprobante();
     $stmt = db()->prepare(
         'SELECT p.id, p.fecha_pago, p.monto, p.medio_pago, p.nota, p.factura_id,
-                f.serie_numero, f.tipo_documento
+                p.archivo, p.archivo_original, f.serie_numero, f.tipo_documento
          FROM cobro_pagos p
          LEFT JOIN facturas f ON f.id = p.factura_id
          WHERE p.cobro_id = :cobro_id
@@ -267,7 +374,7 @@ function cobro_pago_desde_post(): array
     ];
 }
 
-function cobro_pago_validar(array $datos, array $cobro): array
+function cobro_pago_validar(array $datos, array $cobro, ?array $archivo = null): array
 {
     $errores = [];
     $saldo = cobro_saldo($cobro);
@@ -305,18 +412,42 @@ function cobro_pago_validar(array $datos, array $cobro): array
         $errores['nota'] = 'La nota no puede superar 255 caracteres.';
     }
 
+    require_once __DIR__ . '/FacturaPagoModelo.php';
+    $errorArchivo = (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE);
+    if ($errorArchivo === UPLOAD_ERR_NO_FILE) {
+        $errores['comprobante'] = 'Adjunta la imagen JPG o PNG del comprobante.';
+    } elseif ($errorArchivo !== UPLOAD_ERR_OK) {
+        $errores['comprobante'] = factura_error_subida($errorArchivo);
+    } else {
+        $validacion = factura_pago_validar_archivo($archivo);
+        if ($validacion !== null) {
+            $errores['comprobante'] = $validacion;
+        } else {
+            $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file((string) $archivo['tmp_name']);
+            if ($mime !== 'image/jpeg' && $mime !== 'image/png') {
+                $errores['comprobante'] = 'El comprobante debe ser una imagen JPG o PNG.';
+            }
+        }
+    }
+
     return $errores;
 }
 
-function cobro_pago_guardar(array $cobro, array $datos): void
+function cobro_pago_guardar(array $cobro, array $datos, array $archivo): void
 {
+    require_once __DIR__ . '/FacturaPagoModelo.php';
+    cobro_pago_asegurar_comprobante();
+
+    $guardado = factura_pago_guardar_comprobante($archivo, 'cobro_' . (int) $cobro['id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
     $pdo = db();
     $pdo->beginTransaction();
 
     try {
         $stmt = $pdo->prepare(
-            'INSERT INTO cobro_pagos (cobro_id, factura_id, fecha_pago, monto, medio_pago, nota)
-             VALUES (:cobro_id, :factura_id, :fecha_pago, :monto, :medio_pago, :nota)'
+            'INSERT INTO cobro_pagos
+                (cobro_id, factura_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original)
+             VALUES
+                (:cobro_id, :factura_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original)'
         );
         $stmt->execute([
             'cobro_id' => (int) $cobro['id'],
@@ -325,12 +456,18 @@ function cobro_pago_guardar(array $cobro, array $datos): void
             'monto' => number_format((float) $datos['monto'], 2, '.', ''),
             'medio_pago' => $datos['medio_pago'],
             'nota' => $datos['nota'] !== '' ? $datos['nota'] : null,
+            'archivo' => $guardado['archivo'],
+            'archivo_original' => $guardado['archivo_original'],
         ]);
 
         cobro_recalcular_pago((int) $cobro['id']);
         $pdo->commit();
     } catch (Throwable $e) {
         $pdo->rollBack();
+        $ruta = factura_pago_carpeta() . '/' . $guardado['archivo'];
+        if (is_file($ruta)) {
+            unlink($ruta);
+        }
         throw $e;
     }
 }

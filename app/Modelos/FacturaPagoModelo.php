@@ -7,8 +7,8 @@ require_once __DIR__ . '/FacturaModelo.php';
 require_once __DIR__ . '/CobroModelo.php';
 
 const FACTURA_PAGO_MAX_BYTES = 8388608;
-const FACTURA_PAGO_IMAGEN_MAX_LADO = 1200;
-const FACTURA_PAGO_JPEG_CALIDAD = 68;
+const FACTURA_PAGO_IMAGEN_MAX_LADO = 640;
+const FACTURA_PAGO_JPEG_CALIDAD = 50;
 
 function factura_pago_asegurar_tabla(): void
 {
@@ -233,7 +233,7 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
     $archivoAnterior = $nombreArchivo;
 
     if (is_array($archivo) && (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $factura['id']);
+        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $factura['id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
         $nombreArchivo = $guardado['archivo'];
         $nombreOriginal = $guardado['archivo_original'];
     }
@@ -282,10 +282,10 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
 
 function factura_pago_guardar_archivo(array $archivo, string $prefijo): array
 {
-    return factura_pago_guardar_comprobante($archivo, $prefijo);
+    return factura_pago_guardar_comprobante($archivo, $prefijo, FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
 }
 
-function factura_pago_guardar_comprobante(array $archivo, string $prefijo): array
+function factura_pago_guardar_comprobante(array $archivo, string $prefijo, int $maxLado = FACTURA_PAGO_IMAGEN_MAX_LADO, int $calidad = FACTURA_PAGO_JPEG_CALIDAD, bool $minimo = true): array
 {
     $tmp = (string) $archivo['tmp_name'];
     $finfo = new finfo(FILEINFO_MIME_TYPE);
@@ -297,7 +297,10 @@ function factura_pago_guardar_comprobante(array $archivo, string $prefijo): arra
     if ($mime === 'image/jpeg' || $mime === 'image/png') {
         $nombreJpg = $prefijo . '_' . $sello . '.jpg';
         $destinoJpg = $carpeta . '/' . $nombreJpg;
-        if (factura_pago_reducir_imagen($tmp, $destinoJpg, $mime)) {
+        $reducida = $minimo
+            ? factura_pago_reducir_imagen_minima($tmp, $destinoJpg, $mime)
+            : factura_pago_reducir_imagen($tmp, $destinoJpg, $mime, $maxLado, $calidad);
+        if ($reducida) {
             return [
                 'archivo' => $nombreJpg,
                 'archivo_original' => $nombreOriginal,
@@ -322,7 +325,57 @@ function factura_pago_guardar_comprobante(array $archivo, string $prefijo): arra
     ];
 }
 
-function factura_pago_reducir_imagen(string $origen, string $destino, string $mime): bool
+function factura_pago_reducir_imagen_minima(string $origen, string $destino, string $mime): bool
+{
+    $pasos = [
+        [480, 36],
+        [360, 28],
+        [280, 22],
+    ];
+    $mejorDestino = $destino . '.min.jpg';
+    $mejorTamano = null;
+
+    foreach ($pasos as [$lado, $calidad]) {
+        $intento = $destino . '.paso.jpg';
+        if (!factura_pago_reducir_imagen($origen, $intento, $mime, $lado, $calidad, true)) {
+            continue;
+        }
+
+        $tamano = (int) filesize($intento);
+        if ($mejorTamano === null || $tamano < $mejorTamano) {
+            if (is_file($mejorDestino)) {
+                unlink($mejorDestino);
+            }
+            rename($intento, $mejorDestino);
+            $mejorTamano = $tamano;
+        } elseif (is_file($intento)) {
+            unlink($intento);
+        }
+
+        if ($tamano <= 40 * 1024) {
+            break;
+        }
+    }
+
+    if ($mejorTamano === null || !is_file($mejorDestino)) {
+        return false;
+    }
+
+    if (is_file($destino)) {
+        unlink($destino);
+    }
+    rename($mejorDestino, $destino);
+
+    $tamanoOriginal = (int) filesize($origen);
+    if ($tamanoOriginal > 0 && $tamanoOriginal < (int) filesize($destino) && $mime === 'image/jpeg') {
+        unlink($destino);
+        return false;
+    }
+
+    return true;
+}
+
+function factura_pago_reducir_imagen(string $origen, string $destino, string $mime, int $maxLado = FACTURA_PAGO_IMAGEN_MAX_LADO, int $calidad = FACTURA_PAGO_JPEG_CALIDAD, bool $conservar = false): bool
 {
     if (!extension_loaded('gd')) {
         return false;
@@ -343,8 +396,8 @@ function factura_pago_reducir_imagen(string $origen, string $destino, string $mi
     $nuevoAncho = $ancho;
     $nuevoAlto = $alto;
 
-    if ($ladoMayor > FACTURA_PAGO_IMAGEN_MAX_LADO) {
-        $escala = FACTURA_PAGO_IMAGEN_MAX_LADO / $ladoMayor;
+    if ($ladoMayor > $maxLado) {
+        $escala = $maxLado / $ladoMayor;
         $nuevoAncho = max(1, (int) round($ancho * $escala));
         $nuevoAlto = max(1, (int) round($alto * $escala));
     }
@@ -363,7 +416,7 @@ function factura_pago_reducir_imagen(string $origen, string $destino, string $mi
     imagecopyresampled($lienzo, $imagen, 0, 0, 0, 0, $nuevoAncho, $nuevoAlto, $ancho, $alto);
     imagedestroy($imagen);
 
-    $guardada = imagejpeg($lienzo, $destino, FACTURA_PAGO_JPEG_CALIDAD);
+    $guardada = imagejpeg($lienzo, $destino, max(1, min(100, $calidad)));
     imagedestroy($lienzo);
 
     if (!$guardada || !is_file($destino)) {
@@ -373,11 +426,13 @@ function factura_pago_reducir_imagen(string $origen, string $destino, string $mi
         return false;
     }
 
-    $tamanoOriginal = (int) filesize($origen);
-    $tamanoNuevo = (int) filesize($destino);
-    if ($ladoMayor <= FACTURA_PAGO_IMAGEN_MAX_LADO && $tamanoNuevo >= $tamanoOriginal) {
-        unlink($destino);
-        return false;
+    if (!$conservar) {
+        $tamanoOriginal = (int) filesize($origen);
+        $tamanoNuevo = (int) filesize($destino);
+        if ($ladoMayor <= $maxLado && $tamanoNuevo >= $tamanoOriginal) {
+            unlink($destino);
+            return false;
+        }
     }
 
     return true;
@@ -459,7 +514,7 @@ function factura_pago_relacionar(int $pagoId, int $facturaId): void
 function factura_pago_ruta_archivo(array $pago): ?string
 {
     $nombre = basename((string) ($pago['archivo'] ?? ''));
-    if ($nombre === '' || !preg_match('/^(factura_\d+|pago_\d+)_\d+\.(jpg|png|pdf)$/', $nombre)) {
+    if ($nombre === '' || !preg_match('/^(factura_\d+|pago_\d+|cobro_\d+|constancia_\d+)_\d+\.(jpg|png|pdf)$/', $nombre)) {
         return null;
     }
 

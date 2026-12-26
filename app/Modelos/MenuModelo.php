@@ -30,6 +30,19 @@ function menu_asegurar_contacto_cliente(): void
     $stmt->execute();
 }
 
+function menu_asegurar_constancia_pago(): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT id, \'opcion\', \'pagos_constancia\', \'Constancia de pago\', \'Enlace para que el cliente envíe su constancia de pago\', \'cliente_constancia.php\', \'bi-receipt\', 4, 1, 1, 1
+         FROM opcionesmenu
+         WHERE codigo = \'cat_pagos\'
+           AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'pagos_constancia\')'
+    );
+    $stmt->execute();
+}
+
 function menu_asegurar_pagos_factura(): void
 {
     $stmt = db()->prepare(
@@ -48,6 +61,7 @@ function menu_sidebar(): array
     menu_asegurar_alta_cliente();
     menu_asegurar_contacto_cliente();
     menu_asegurar_pagos_factura();
+    menu_asegurar_constancia_pago();
 
     $stmt = db()->query(
         'SELECT id, padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel,

@@ -123,7 +123,18 @@ function cobro_generar_periodos(DateTimeImmutable $hoy): int
              :monto, :moneda, :fecha_aviso, :fecha_vencimiento, :estado)'
     );
 
+    $cobroAbierto = db()->prepare(
+        'SELECT id FROM cobros WHERE plan_id = :plan_id AND estado <> \'pagado\' LIMIT 1'
+    );
+
     foreach (cobro_planes_activos() as $plan) {
+        $cobroAbierto->execute(['plan_id' => (int) $plan['id']]);
+        $abierto = $cobroAbierto->fetch();
+        $cobroAbierto->closeCursor();
+        if ($abierto) {
+            continue;
+        }
+
         foreach (cobro_vencimientos_a_generar($plan, $hoy) as $periodo) {
             $existe->execute([
                 'plan_id' => (int) $plan['id'],
@@ -172,15 +183,17 @@ function cobro_texto_aviso(array $cobro, string $tipo): array
         'mora' => 'El siguiente cobro ya venció y aún registra saldo pendiente.',
     ];
 
-    $texto = 'Hola ' . $cobro['razon_social'] . ",\r\n\r\n"
-        . $intros[$tipo] . "\r\n\r\n"
+    $texto = 'Hola ' . $cobro['razon_social'] . ",\r\n"
+        . $intros[$tipo] . "\r\n"
         . 'Concepto: ' . $cobro['concepto'] . "\r\n"
         . 'Periodo: ' . $cobro['periodo_etiqueta'] . "\r\n"
         . 'Monto: ' . $monto . "\r\n"
-        . 'Fecha límite: ' . $vence . "\r\n\r\n"
+        . 'Fecha límite: ' . $vence . "\r\n"
+        . "Registra tu pago con un archivo o una captura:\r\n"
+        . cobro_url_constancia($cobro) . "\r\n"
         . "Cómo pagar:\r\n"
-        . $instrucciones . "\r\n\r\n"
-        . "Sayge Perú\r\n";
+        . $instrucciones . "\r\n"
+        . 'Sayge Perú';
 
     return [
         'asunto' => $asuntos[$tipo],

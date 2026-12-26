@@ -301,6 +301,45 @@
     max-width: 28rem;
 }
 
+.barra-pegar-comprobante {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+}
+
+.barra-pegar-comprobante .form-text {
+    margin: 0;
+}
+
+.vista-pegar-comprobante {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    margin-top: 0.35rem;
+    overflow: hidden;
+}
+
+.vista-pegar-comprobante img {
+    display: block;
+    box-sizing: border-box;
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 7.5rem;
+    object-fit: contain;
+    object-position: left center;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.25rem;
+}
+
+.formulario-constancia,
+.formulario-pago-factura,
+form:has(input[name="comprobante"]) {
+    max-width: 100%;
+    overflow: hidden;
+}
+
 .formulario-pago-factura .combo-factura {
     max-width: 36rem;
 }

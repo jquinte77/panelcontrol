@@ -68,7 +68,7 @@
                             <?php if (isset($errores['formulario'])): ?>
                                 <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
                             <?php endif; ?>
-                            <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" novalidate>
+                            <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" enctype="multipart/form-data" class="formulario-espera" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
                                 <input type="hidden" name="accion" value="pago">
@@ -112,7 +112,14 @@
                                             <div class="invalid-feedback"><?= e($errores['factura_id']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-12">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="comprobante">Comprobante JPG o PNG</label>
+                                        <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                                        <?php if (isset($errores['comprobante'])): ?>
+                                            <div class="invalid-feedback d-block"><?= e($errores['comprobante']) ?></div>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="col-md-6">
                                         <label class="form-label" for="nota">Nota</label>
                                         <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" value="<?= e($pago['nota']) ?>" maxlength="255">
                                         <?php if (isset($errores['nota'])): ?>
@@ -143,13 +150,14 @@
                                         <th>Monto</th>
                                         <th>Medio</th>
                                         <th>Factura</th>
+                                        <th>Comprobante</th>
                                         <th>Nota</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <?php if ($pagos === []): ?>
                                         <tr>
-                                            <td colspan="5" class="text-center text-secondary py-2">Todavía no hay pagos registrados.</td>
+                                            <td colspan="6" class="text-center text-secondary py-2">Todavía no hay pagos registrados.</td>
                                         </tr>
                                     <?php else: ?>
                                         <?php foreach ($pagos as $pagoFila): ?>
@@ -164,7 +172,86 @@
                                                         —
                                                     <?php endif; ?>
                                                 </td>
+                                                <td>
+                                                    <?php if (!empty($pagoFila['archivo'])): ?>
+                                                        <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('cobro_pago_archivo.php?id=' . (int) $pagoFila['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
+                                                            <i class="bi bi-paperclip"></i>
+                                                        </a>
+                                                    <?php else: ?>
+                                                        —
+                                                    <?php endif; ?>
+                                                </td>
                                                 <td><?= e($pagoFila['nota'] ?: '—') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Constancias del cliente</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($constancias))) ?></span>
+                            </div>
+                        </div>
+                        <div class="card-body table-responsive p-0">
+                            <table class="table table-sm table-striped align-middle mb-0 tabla-cobros">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Monto</th>
+                                        <th>Medio</th>
+                                        <th>Archivo</th>
+                                        <th>Estado</th>
+                                        <th>Nota</th>
+                                        <th class="text-end">Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php if ($constancias === []): ?>
+                                        <tr>
+                                            <td colspan="7" class="text-center text-secondary py-2">El cliente todavía no envió una constancia.</td>
+                                        </tr>
+                                    <?php else: ?>
+                                        <?php foreach ($constancias as $constanciaFila): ?>
+                                            <tr>
+                                                <td><?= e(formato_fecha((string) $constanciaFila['fecha_pago'])) ?></td>
+                                                <td><?= e(plan_formato_monto((string) $constanciaFila['monto'], (string) $cobro['moneda'])) ?></td>
+                                                <td><?= e(cobro_etiqueta_medio((string) $constanciaFila['medio_pago'])) ?></td>
+                                                <td>
+                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('constancia_archivo.php?id=' . (int) $constanciaFila['id'])) ?>" target="_blank" rel="noopener" title="Ver constancia">
+                                                        <i class="bi bi-paperclip"></i>
+                                                    </a>
+                                                </td>
+                                                <td><?= e(constancia_etiqueta_estado((string) $constanciaFila['estado'])) ?></td>
+                                                <td><?= e($constanciaFila['nota'] ?: '—') ?></td>
+                                                <td class="text-end text-nowrap">
+                                                    <?php if ($constanciaFila['estado'] === 'pendiente'): ?>
+                                                        <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" class="d-inline" onsubmit="return confirm('¿Validas este pago? El cobro se actualizará con esta constancia.');">
+                                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                                            <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
+                                                            <input type="hidden" name="accion" value="validar_constancia">
+                                                            <input type="hidden" name="constancia_id" value="<?= (int) $constanciaFila['id'] ?>">
+                                                            <button type="submit" class="btn btn-outline-success btn-sm" title="Validar pago">
+                                                                <i class="bi bi-check-lg"></i>
+                                                            </button>
+                                                        </form>
+                                                        <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" class="d-inline" onsubmit="return confirm('¿Rechazas esta constancia? El cobro seguirá pendiente.');">
+                                                            <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                                            <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
+                                                            <input type="hidden" name="accion" value="rechazar_constancia">
+                                                            <input type="hidden" name="constancia_id" value="<?= (int) $constanciaFila['id'] ?>">
+                                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Rechazar constancia">
+                                                                <i class="bi bi-x-lg"></i>
+                                                            </button>
+                                                        </form>
+                                                    <?php else: ?>
+                                                        —
+                                                    <?php endif; ?>
+                                                </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>

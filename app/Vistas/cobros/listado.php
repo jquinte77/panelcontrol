@@ -25,8 +25,11 @@
                     <div class="card">
                         <div class="card-header">
                             <h3 class="card-title">Cobros</h3>
-                            <div class="card-tools">
+                            <div class="card-tools d-flex align-items-center gap-2">
                                 <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($cobros))) ?></span>
+                                <a href="<?= e(url_app('cliente_constancia.php')) ?>" class="btn btn-outline-primary btn-sm">
+                                    <i class="bi bi-receipt"></i> Enlace de constancia
+                                </a>
                             </div>
                         </div>
                         <div class="card-body border-bottom">

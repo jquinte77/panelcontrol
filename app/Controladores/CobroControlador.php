@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/Servicios/CobrosProcesoServicio.php';
+require_once dirname(__DIR__) . '/Servicios/CorreoServicio.php';
+require_once dirname(__DIR__) . '/Modelos/ConstanciaModelo.php';
 
 final class CobroControlador
 {
@@ -69,14 +71,39 @@ final class CobroControlador
                     }
                 }
                 redirect('cobro_ver.php?id=' . $id);
+            } elseif ($accion === 'validar_constancia' || $accion === 'rechazar_constancia') {
+                $constanciaId = (int) ($_POST['constancia_id'] ?? 0);
+                $constancia = $constanciaId > 0 ? constancia_por_id($constanciaId) : null;
+                if ($constancia === null || (int) $constancia['cobro_id'] !== $id) {
+                    flash('warning', 'La constancia no existe.');
+                } elseif ($accion === 'rechazar_constancia') {
+                    constancia_rechazar($constanciaId);
+                    flash('success', 'La constancia quedó rechazada. El cobro sigue pendiente.');
+                } else {
+                    try {
+                        constancia_validar_pago($constanciaId);
+                        cobro_generar_periodos(new DateTimeImmutable('today'));
+                        flash('success', 'El pago quedó validado con la constancia del cliente.');
+                    } catch (Throwable $e) {
+                        error_log('Error al validar constancia: ' . $e->getMessage());
+                        flash('danger', $e->getMessage());
+                    }
+                }
+                redirect('cobro_ver.php?id=' . $id);
             } elseif ($accion === 'pago') {
                 $pago = cobro_pago_desde_post();
-                $errores = cobro_pago_validar($pago, $cobro);
+                $archivo = $_FILES['comprobante'] ?? null;
+                $errores = cobro_pago_validar($pago, $cobro, is_array($archivo) ? $archivo : null);
 
                 if ($errores === []) {
-                    cobro_pago_guardar($cobro, $pago);
-                    flash('success', 'Pago registrado.');
-                    redirect('cobro_ver.php?id=' . $id);
+                    try {
+                        cobro_pago_guardar($cobro, $pago, $archivo);
+                        flash('success', 'Pago y comprobante registrados.');
+                        redirect('cobro_ver.php?id=' . $id);
+                    } catch (Throwable $e) {
+                        error_log('Error al guardar comprobante de cobro: ' . $e->getMessage());
+                        $errores['formulario'] = 'No se pudo guardar el comprobante. Revisa el permiso de escritura en uploads/pagos.';
+                    }
                 }
             }
         }
@@ -90,6 +117,7 @@ final class CobroControlador
             'pago' => $pago,
             'avisos' => cobro_avisos($id),
             'pagos' => cobro_pagos($id),
+            'constancias' => constancia_listar_por_cobro($id),
             'facturas' => cobro_facturas_cliente($cobro),
             'saldo' => cobro_saldo($cobro),
             'tituloPagina' => $cobro['concepto'],
@@ -110,5 +138,272 @@ final class CobroControlador
         $resultado = cobros_proceso_ejecutar('manual');
         flash(!empty($resultado['ok']) ? 'success' : 'warning', (string) ($resultado['detalle'] ?? 'Proceso terminado.'));
         redirect('pagos.php');
+    }
+
+    public static function pagoArchivo(): void
+    {
+        requerir_login();
+        require_once dirname(__DIR__) . '/Modelos/FacturaPagoModelo.php';
+        $pago = cobro_pago_por_id((int) ($_GET['id'] ?? 0));
+        $ruta = $pago !== null ? factura_pago_ruta_archivo($pago) : null;
+
+        if ($ruta === null) {
+            http_response_code(404);
+            echo 'Comprobante no encontrado.';
+            exit;
+        }
+
+        $nombre = basename((string) ($pago['archivo_original'] ?: $pago['archivo']));
+        header('Content-Type: ' . factura_pago_mime($ruta));
+        header('Content-Length: ' . (string) filesize($ruta));
+        header('Content-Disposition: inline; filename="' . str_replace('"', '', $nombre) . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, max-age=0, must-revalidate');
+        readfile($ruta);
+        exit;
+    }
+
+    public static function constanciaEnlace(): void
+    {
+        $usuario = requerir_login();
+        $enlace = url_absoluta('constancia_pago.php');
+        $errores = [];
+        $correo = '';
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $accion = (string) ($_POST['accion'] ?? 'correo');
+
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($accion === 'validar' || $accion === 'rechazar') {
+                $id = (int) ($_POST['id'] ?? 0);
+                $constancia = $id > 0 ? constancia_por_id($id) : null;
+                if ($constancia === null) {
+                    flash('warning', 'La constancia no existe.');
+                } elseif ($accion === 'rechazar') {
+                    constancia_rechazar($id);
+                    flash('success', 'La constancia quedó rechazada. El cobro sigue pendiente.');
+                } else {
+                    try {
+                        constancia_validar_pago($id);
+                        cobro_generar_periodos(new DateTimeImmutable('today'));
+                        flash('success', 'El pago quedó validado con la constancia del cliente.');
+                    } catch (Throwable $e) {
+                        error_log('Error al validar constancia: ' . $e->getMessage());
+                        flash('danger', $e->getMessage());
+                    }
+                }
+                redirect('cliente_constancia.php');
+            } else {
+                $correo = trim((string) ($_POST['correo'] ?? ''));
+                if ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
+                    $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
+                } else {
+                    $texto = "Hola,\r\n"
+                        . "Para enviar tu constancia de pago en Sayge Perú, usa este enlace:\r\n"
+                        . $enlace . "\r\n"
+                        . 'Sayge Perú';
+                    $envio = correo_enviar($correo, 'Constancia de pago en Sayge Perú', $texto);
+
+                    if (!empty($envio['ok'])) {
+                        flash('success', 'El enlace de constancia se envió a ' . $correo . '.');
+                        redirect('cliente_constancia.php');
+                    }
+
+                    $errores['formulario'] = 'No se pudo enviar el correo. Revisa la configuración de correo e inténtalo de nuevo.';
+                }
+            }
+        }
+
+        vista_panel('cobros/constancia_enlace', [
+            'usuario' => $usuario,
+            'enlace' => $enlace,
+            'correo' => $correo,
+            'errores' => $errores,
+            'constancias' => constancia_listar(),
+            'tituloPagina' => 'Constancia de pago',
+            'subtituloPagina' => 'El cliente registra la constancia y tú validas el pago',
+            'menuUrlActiva' => 'cliente_constancia.php',
+        ]);
+    }
+
+    public static function constanciaPublica(): void
+    {
+        $errores = [];
+        $enviado = false;
+        $cliente = null;
+        $cobros = [];
+        $constancia = [
+            'cobro_id' => '',
+            'fecha_pago' => date('Y-m-d'),
+            'monto' => '',
+            'medio_pago' => 'transferencia',
+            'nota' => '',
+        ];
+
+        $token = strtolower(trim((string) ($_GET['t'] ?? $_POST['t'] ?? $_SESSION['constancia_token'] ?? '')));
+        $cobroEnlace = $token !== '' ? cobro_por_token($token) : null;
+        if ($token !== '' && $cobroEnlace === null) {
+            $errores['formulario'] = 'El enlace de pago no es válido.';
+            $token = '';
+            unset($_SESSION['constancia_token'], $_SESSION['constancia_cliente_id']);
+        } elseif ($cobroEnlace !== null) {
+            $_SESSION['constancia_token'] = $token;
+            $_SESSION['constancia_cliente_id'] = (int) $cobroEnlace['cliente_id'];
+        }
+
+        $clienteId = (int) ($_SESSION['constancia_cliente_id'] ?? 0);
+        if ($cobroEnlace !== null) {
+            $cliente = cliente_por_id((int) $cobroEnlace['cliente_id']);
+            if ($cobroEnlace['estado'] !== 'pagado' && cobro_saldo($cobroEnlace) > 0) {
+                $cobros = [$cobroEnlace];
+                $constancia['cobro_id'] = (string) $cobroEnlace['id'];
+                $constancia['monto'] = number_format(cobro_saldo($cobroEnlace), 2, '.', '');
+            }
+        } elseif ($clienteId > 0) {
+            $cliente = cliente_por_id($clienteId);
+            if ($cliente === null) {
+                unset($_SESSION['constancia_cliente_id']);
+            } else {
+                $cobros = constancia_cobros_abiertos($clienteId);
+                if (count($cobros) === 1) {
+                    $constancia['cobro_id'] = (string) $cobros[0]['id'];
+                    $constancia['monto'] = number_format(cobro_saldo($cobros[0]), 2, '.', '');
+                }
+            }
+        }
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $accion = (string) ($_POST['accion'] ?? '');
+
+            if (trim((string) ($_POST['sitio_web'] ?? '')) !== '') {
+                unset($_SESSION['constancia_cliente_id'], $_SESSION['constancia_token']);
+                $_SESSION['constancia_publica'] = [
+                    'errores' => [],
+                    'enviado' => true,
+                ];
+            } elseif (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $_SESSION['constancia_publica'] = [
+                    'errores' => ['formulario' => 'La sesión del formulario expiró. Inténtalo de nuevo.'],
+                    'enviado' => false,
+                ];
+            } elseif ($accion === 'cambiar') {
+                unset($_SESSION['constancia_cliente_id'], $_SESSION['constancia_token']);
+                $_SESSION['constancia_publica'] = [
+                    'errores' => [],
+                    'enviado' => false,
+                ];
+            } elseif ($accion === 'buscar') {
+                $ruc = preg_replace('/\s+/', '', trim((string) ($_POST['ruc'] ?? ''))) ?? '';
+                if (!preg_match('/^\d{11}$/', $ruc)) {
+                    $_SESSION['constancia_publica'] = [
+                        'errores' => ['ruc' => 'El RUC debe tener 11 dígitos.'],
+                        'enviado' => false,
+                    ];
+                } else {
+                    $encontrado = cliente_por_ruc($ruc);
+                    if ($encontrado === null) {
+                        $_SESSION['constancia_publica'] = [
+                            'errores' => ['ruc' => 'No hay un cliente registrado con ese RUC.'],
+                            'enviado' => false,
+                        ];
+                    } else {
+                        $_SESSION['constancia_cliente_id'] = (int) $encontrado['id'];
+                        $_SESSION['constancia_publica'] = [
+                            'errores' => [],
+                            'enviado' => false,
+                        ];
+                    }
+                }
+            } elseif ($accion === 'enviar') {
+                if ($cliente === null) {
+                    $_SESSION['constancia_publica'] = [
+                        'errores' => ['formulario' => 'Ingresa tu RUC para enviar la constancia.'],
+                        'enviado' => false,
+                    ];
+                } else {
+                    $datos = constancia_desde_post();
+                    if ($cobroEnlace !== null) {
+                        $datos['cobro_id'] = (string) $cobroEnlace['id'];
+                    }
+                    $archivo = $_FILES['comprobante'] ?? null;
+                    $erroresEnvio = constancia_validar($datos, $cliente, is_array($archivo) ? $archivo : null);
+
+                    if ($erroresEnvio === []) {
+                        try {
+                            constancia_guardar($cliente, $datos, $archivo);
+                            unset($_SESSION['constancia_cliente_id'], $_SESSION['constancia_token']);
+                            $_SESSION['constancia_publica'] = [
+                                'errores' => [],
+                                'enviado' => true,
+                            ];
+                        } catch (Throwable $e) {
+                            error_log('Error al guardar constancia de pago: ' . $e->getMessage());
+                            $_SESSION['constancia_publica'] = [
+                                'errores' => ['formulario' => 'No se pudo guardar la constancia. Inténtalo de nuevo.'],
+                                'enviado' => false,
+                            ];
+                        }
+                    } else {
+                        $_SESSION['constancia_publica'] = [
+                            'errores' => $erroresEnvio,
+                            'enviado' => false,
+                        ];
+                    }
+                }
+            }
+
+            $destino = 'constancia_pago.php';
+            if ($token !== '' && empty($_SESSION['constancia_publica']['enviado'])) {
+                $destino .= '?t=' . rawurlencode($token);
+            }
+            redirect($destino);
+        }
+
+        if (isset($_SESSION['constancia_publica']) && is_array($_SESSION['constancia_publica'])) {
+            $estado = $_SESSION['constancia_publica'];
+            unset($_SESSION['constancia_publica']);
+            $errores = is_array($estado['errores'] ?? null) ? $estado['errores'] : [];
+            $enviado = !empty($estado['enviado']);
+        }
+
+        if ($enviado) {
+            $cliente = null;
+            $cobros = [];
+            $token = '';
+            $cobroEnlace = null;
+        }
+
+        vista('cobros/constancia_publica', [
+            'cliente' => $cliente,
+            'cobros' => $cobros,
+            'constancia' => $constancia,
+            'errores' => $errores,
+            'enviado' => $enviado,
+            'token' => $token,
+            'identificado' => $cobroEnlace !== null,
+        ]);
+    }
+
+    public static function constanciaArchivo(): void
+    {
+        requerir_login();
+        $constancia = constancia_por_id((int) ($_GET['id'] ?? 0));
+        $ruta = $constancia !== null ? factura_pago_ruta_archivo($constancia) : null;
+
+        if ($ruta === null) {
+            http_response_code(404);
+            echo 'Constancia no encontrada.';
+            exit;
+        }
+
+        $nombre = basename((string) ($constancia['archivo_original'] ?: $constancia['archivo']));
+        header('Content-Type: ' . factura_pago_mime($ruta));
+        header('Content-Length: ' . (string) filesize($ruta));
+        header('Content-Disposition: inline; filename="' . str_replace('"', '', $nombre) . '"');
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, max-age=0, must-revalidate');
+        readfile($ruta);
+        exit;
     }
 }

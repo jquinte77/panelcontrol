@@ -162,10 +162,10 @@ final class ClienteControlador
             } elseif ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
                 $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
             } else {
-                $texto = "Hola,\r\n\r\n"
+                $texto = "Hola,\r\n"
                     . "Para darte de alta en Sayge Perú, completa tus datos en este enlace:\r\n"
-                    . $enlace . "\r\n\r\n"
-                    . "Sayge Perú\r\n";
+                    . $enlace . "\r\n"
+                    . 'Sayge Perú';
                 $envio = correo_enviar($correo, 'Alta de cliente en Sayge Perú', $texto);
 
                 if (!empty($envio['ok'])) {
@@ -255,10 +255,10 @@ final class ClienteControlador
             } elseif ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
                 $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
             } else {
-                $texto = "Hola,\r\n\r\n"
+                $texto = "Hola,\r\n"
                     . "Para actualizar tu teléfono y correo en Sayge Perú, completa tus datos en este enlace:\r\n"
-                    . $enlace . "\r\n\r\n"
-                    . "Sayge Perú\r\n";
+                    . $enlace . "\r\n"
+                    . 'Sayge Perú';
                 $envio = correo_enviar($correo, 'Actualizar teléfono y correo en Sayge Perú', $texto);
 
                 if (!empty($envio['ok'])) {

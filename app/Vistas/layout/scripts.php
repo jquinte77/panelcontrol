@@ -5,6 +5,7 @@
     <script src="<?= e(asset('assets/vendor/flatpickr/l10n/es.js')) ?>"></script>
     <script src="<?= e(asset('assets/js/calendario_fecha.js')) ?>?v=fecha2"></script>
     <script src="<?= e(asset('assets/js/campo_decimal.js')) ?>?v=decimal1"></script>
+    <script src="<?= e(asset('assets/js/pegar_comprobante.js')) ?>?v=pegar3"></script>
     <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {
