@@ -1,11 +1,13 @@
-document.addEventListener('DOMContentLoaded', function () {
+function iniciarCalendarioFecha() {
   if (typeof flatpickr !== 'function') {
     return;
   }
 
-  const campos = document.querySelectorAll(
+  const campos = Array.from(document.querySelectorAll(
     'input.campo-fecha, input[placeholder="dd/mm/yyyy"], input[name*="fecha"]:not([type="hidden"])'
-  );
+  )).filter(function (campo) {
+    return !campo._flatpickr;
+  });
   if (campos.length === 0) {
     return;
   }
@@ -29,4 +31,6 @@ document.addEventListener('DOMContentLoaded', function () {
     clickOpens: true,
     monthSelectorType: 'dropdown',
   });
-});
+}
+
+document.addEventListener('DOMContentLoaded', iniciarCalendarioFecha);

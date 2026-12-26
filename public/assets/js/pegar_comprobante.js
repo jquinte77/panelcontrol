@@ -1,8 +1,11 @@
-(() => {
+let pegarComprobanteEscucha = false;
+
+function iniciarPegarComprobante() {
   const input = document.querySelector('input[type="file"][name="comprobante"]');
-  if (!input) {
+  if (!input || input.getAttribute('data-pegar-listo') === '1') {
     return;
   }
+  input.setAttribute('data-pegar-listo', '1');
 
   const barra = document.createElement('div');
   barra.className = 'barra-pegar-comprobante';
@@ -91,16 +94,6 @@
     return null;
   };
 
-  const pegar = (event) => {
-    const archivo = archivoPortapapeles(event.clipboardData);
-    if (!archivo) {
-      return;
-    }
-
-    event.preventDefault();
-    asignar(archivo);
-  };
-
   const pegarDesdeBoton = async () => {
     if (!navigator.clipboard || typeof navigator.clipboard.read !== 'function') {
       avisar('Este navegador no permite el botón. Usa Ctrl+V.');
@@ -125,7 +118,27 @@
     }
   };
 
-  document.addEventListener('paste', pegar);
+  input._pegarAsignar = asignar;
+  input._pegarArchivoPortapapeles = archivoPortapapeles;
+
+  if (!pegarComprobanteEscucha) {
+    document.addEventListener('paste', function (event) {
+      const actual = document.querySelector('input[type="file"][name="comprobante"][data-pegar-listo="1"]');
+      if (!actual || typeof actual._pegarAsignar !== 'function' || typeof actual._pegarArchivoPortapapeles !== 'function') {
+        return;
+      }
+
+      const archivo = actual._pegarArchivoPortapapeles(event.clipboardData);
+      if (!archivo) {
+        return;
+      }
+
+      event.preventDefault();
+      actual._pegarAsignar(archivo);
+    });
+    pegarComprobanteEscucha = true;
+  }
+
   boton.addEventListener('click', pegarDesdeBoton);
   input.addEventListener('change', () => {
     const archivo = input.files && input.files[0];
@@ -136,4 +149,6 @@
     vista.hidden = true;
     ayuda.textContent = 'También puedes usar Ctrl+V';
   });
-})();
+}
+
+document.addEventListener('DOMContentLoaded', iniciarPegarComprobante);

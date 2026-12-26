@@ -165,6 +165,30 @@ function e(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+function es_peticion_ajax(): bool
+{
+    if (es_fragmento_panel()) {
+        return false;
+    }
+
+    return strtolower((string) ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+        || (string) ($_POST['ajax'] ?? $_GET['ajax'] ?? '') === '1';
+}
+
+function es_fragmento_panel(): bool
+{
+    return (string) ($_SERVER['HTTP_X_PANEL_FRAGMENT'] ?? '') === '1';
+}
+
+function json_respuesta(array $datos, int $codigo = 200): never
+{
+    http_response_code($codigo);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
 function formato_fecha(?string $fecha, bool $conHora = false): string
 {
     $fecha = trim((string) $fecha);
@@ -234,7 +258,7 @@ function texto_cantidad_registros(int $cantidad): string
     return $cantidad === 1 ? '1 registro' : $cantidad . ' registros';
 }
 
-function filtros_listado_tomar(string $listado, string $destino, array $campos, array $predeterminados): array
+function filtros_listado_tomar(string $listado, string $destino, array $campos, array $predeterminados, bool $redirigir = true): array
 {
     if (!isset($_SESSION['filtros_listado']) || !is_array($_SESSION['filtros_listado'])) {
         $_SESSION['filtros_listado'] = [];
@@ -253,16 +277,26 @@ function filtros_listado_tomar(string $listado, string $destino, array $campos, 
 
     if ($limpiar === '1') {
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            if (!$redirigir) {
+                json_respuesta(['ok' => false, 'mensaje' => 'La sesión del formulario expiró. Inténtalo de nuevo.'], 403);
+            }
             flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
             redirect($destino);
         }
 
         unset($_SESSION['filtros_listado'][$listado]);
-        redirect($destino);
+        if ($redirigir) {
+            redirect($destino);
+        }
+
+        return $predeterminados;
     }
 
     if ($filtrar || $hayConsulta) {
         if ($filtrar && !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            if (!$redirigir) {
+                json_respuesta(['ok' => false, 'mensaje' => 'La sesión del formulario expiró. Inténtalo de nuevo.'], 403);
+            }
             flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
             redirect($destino);
         }
@@ -279,7 +313,11 @@ function filtros_listado_tomar(string $listado, string $destino, array $campos, 
         }
 
         $_SESSION['filtros_listado'][$listado] = $valores;
-        redirect($destino);
+        if ($redirigir) {
+            redirect($destino);
+        }
+
+        return $valores;
     }
 
     $guardados = $_SESSION['filtros_listado'][$listado] ?? [];
@@ -327,6 +365,14 @@ function vista(string $nombre, array $datos = []): void
 function vista_panel(string $nombre, array $datos = []): void
 {
     extract($datos, EXTR_SKIP);
+
+    if (es_fragmento_panel()) {
+        require raiz() . '/app/Vistas/layout/fragmento.php';
+        require raiz() . '/app/Vistas/' . $nombre . '.php';
+        require raiz() . '/app/Vistas/layout/fragmento_fin.php';
+        return;
+    }
+
     require raiz() . '/app/Vistas/layout/inicio.php';
     require raiz() . '/app/Vistas/' . $nombre . '.php';
     require raiz() . '/app/Vistas/layout/fin.php';

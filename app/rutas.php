@@ -72,6 +72,7 @@ $mapa = [
     'plan_ver.php' => [PlanControlador::class, 'ver'],
     'facturas.php' => [FacturaControlador::class, 'listado'],
     'factura_ver.php' => [FacturaControlador::class, 'ver'],
+    'factura_items.php' => [FacturaControlador::class, 'items'],
     'factura_pdf_enlace.php' => [FacturaControlador::class, 'pdfEnlace'],
     'factura_pdf_archivo.php' => [FacturaControlador::class, 'pdfArchivo'],
     'factura_pdf.php' => [FacturaControlador::class, 'pdfPublico'],

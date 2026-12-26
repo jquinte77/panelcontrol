@@ -11,12 +11,44 @@ final class PlanControlador
     public static function listado(): void
     {
         $usuario = requerir_login();
+        $ajax = es_peticion_ajax();
         $filtros = filtros_listado_tomar('planes', 'planes.php', ['q', 'estado'], [
             'q' => '',
             'estado' => '',
-        ]);
+        ], !$ajax);
         $busqueda = $filtros['q'];
         $estado = $filtros['estado'];
+        $planes = plan_listar($busqueda, $estado);
+
+        if ($ajax) {
+            $filas = [];
+            foreach ($planes as $plan) {
+                $filas[] = [
+                    'id' => (int) $plan['id'],
+                    'cliente_id' => (int) $plan['cliente_id'],
+                    'razon_social' => (string) $plan['razon_social'],
+                    'concepto' => (string) $plan['concepto'],
+                    'monto' => plan_formato_monto((string) $plan['monto'], (string) $plan['moneda']),
+                    'periodicidad' => plan_etiqueta_periodicidad((string) $plan['periodicidad']),
+                    'vence' => 'Día ' . (int) $plan['dia_vencimiento'],
+                    'inicio' => formato_fecha((string) $plan['fecha_inicio']),
+                    'aviso' => (int) $plan['dias_aviso'] . ' días',
+                    'estado' => plan_etiqueta_estado((string) $plan['estado']),
+                    'clase_estado' => plan_clase_estado((string) $plan['estado']),
+                    'url_cliente' => url_app('cliente_ver.php?id=' . (int) $plan['cliente_id']),
+                    'url_ver' => url_app('plan_ver.php?id=' . (int) $plan['id']),
+                    'url_editar' => url_app('plan_form.php?id=' . (int) $plan['id']),
+                ];
+            }
+
+            json_respuesta([
+                'ok' => true,
+                'cantidad' => texto_cantidad_registros(count($planes)),
+                'vacio' => ($busqueda === '' && $estado === '') ? 'Aún no hay planes de cobro registrados.' : 'No hay planes que coincidan con la búsqueda.',
+                'mostrar_limpiar' => $busqueda !== '' || $estado !== '',
+                'planes' => $filas,
+            ]);
+        }
 
         vista_panel('planes/listado', [
             'usuario' => $usuario,
@@ -24,7 +56,7 @@ final class PlanControlador
             'subtituloPagina' => 'Registra el plan de cada cliente antes de generar un cobro',
             'busqueda' => $busqueda,
             'estado' => $estado,
-            'planes' => plan_listar($busqueda, $estado),
+            'planes' => $planes,
         ]);
     }
 

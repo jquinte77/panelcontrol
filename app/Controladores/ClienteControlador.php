@@ -13,15 +13,40 @@ final class ClienteControlador
     public static function listado(): void
     {
         $usuario = requerir_login();
-        $filtros = filtros_listado_tomar('clientes', 'clientes.php', ['q'], ['q' => '']);
+        $ajax = es_peticion_ajax();
+        $filtros = filtros_listado_tomar('clientes', 'clientes.php', ['q'], ['q' => ''], !$ajax);
         $busqueda = $filtros['q'];
+        $clientes = cliente_listar($busqueda);
+
+        if ($ajax) {
+            $filas = [];
+            foreach ($clientes as $cliente) {
+                $filas[] = [
+                    'id' => (int) $cliente['id'],
+                    'ruc' => (string) $cliente['ruc'],
+                    'razon_social' => (string) $cliente['razon_social'],
+                    'telefono' => (string) ($cliente['telefono'] ?: '—'),
+                    'correo' => (string) ($cliente['correo'] ?: '—'),
+                    'url_ver' => url_app('cliente_ver.php?id=' . (int) $cliente['id']),
+                    'url_editar' => url_app('cliente_form.php?id=' . (int) $cliente['id']),
+                ];
+            }
+
+            json_respuesta([
+                'ok' => true,
+                'cantidad' => texto_cantidad_registros(count($clientes)),
+                'vacio' => $busqueda === '' ? 'Aún no hay clientes registrados.' : 'No hay clientes que coincidan con la búsqueda.',
+                'mostrar_limpiar' => $busqueda !== '',
+                'clientes' => $filas,
+            ]);
+        }
 
         vista_panel('clientes/listado', [
             'usuario' => $usuario,
             'tituloPagina' => 'Listado de clientes',
             'subtituloPagina' => 'Consulta, registra, edita y elimina clientes',
             'busqueda' => $busqueda,
-            'clientes' => cliente_listar($busqueda),
+            'clientes' => $clientes,
         ]);
     }
 

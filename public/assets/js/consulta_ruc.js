@@ -1,12 +1,14 @@
-(function () {
+function iniciarConsultaRuc() {
     const ruc = document.getElementById('ruc');
     const boton = document.getElementById('consultar-ruc');
     const aviso = document.getElementById('consulta-ruc-aviso');
     const razon = document.getElementById('razon_social');
 
-    if (!ruc || !boton || !aviso || !razon) {
+    if (!ruc || !boton || !aviso || !razon || boton.getAttribute('data-ruc-listo') === '1') {
         return;
     }
+
+    boton.setAttribute('data-ruc-listo', '1');
 
     function consultarRuc() {
         const numero = ruc.value.replace(/\D/g, '');
@@ -70,4 +72,6 @@
         evento.preventDefault();
         consultarRuc();
     });
-})();
+}
+
+document.addEventListener('DOMContentLoaded', iniciarConsultaRuc);

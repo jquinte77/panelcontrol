@@ -2,7 +2,7 @@
                         <div class="card-header">
                             <h3 class="card-title">Clientes</h3>
                             <div class="card-tools d-flex align-items-center gap-2">
-                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($clientes))) ?></span>
+                                <span class="cantidad-registros" id="cantidadClientes"><?= e(texto_cantidad_registros(count($clientes))) ?></span>
                                 <a href="<?= e(url_app('cliente_alta.php')) ?>" class="btn btn-outline-primary btn-sm">
                                     <i class="bi bi-link-45deg"></i> Enlace de alta
                                 </a>
@@ -15,7 +15,7 @@
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center" method="post" action="<?= e(url_app('clientes.php')) ?>">
+                            <form class="row g-2 align-items-center formulario-listado-ajax" method="post" action="<?= e(url_app('clientes.php')) ?>" data-listado="clientes">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="col-md-8 col-lg-6">
                                     <label class="visually-hidden" for="q">Buscar</label>
@@ -31,11 +31,9 @@
                                 <div class="col-auto">
                                     <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
                                 </div>
-                                <?php if ($busqueda !== ''): ?>
-                                    <div class="col-auto">
-                                        <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
-                                    </div>
-                                <?php endif; ?>
+                                <div class="col-auto<?= $busqueda !== '' ? '' : ' d-none' ?>" id="limpiarClientesCaja">
+                                    <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                </div>
                             </form>
                         </div>
                         <div class="card-body table-responsive p-0">
@@ -49,7 +47,7 @@
                                         <th class="text-end">Acciones</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="cuerpoClientes">
                                     <?php if ($clientes === []): ?>
                                         <tr>
                                             <td colspan="5" class="text-center text-secondary py-2">

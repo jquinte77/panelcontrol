@@ -67,11 +67,12 @@ final class FacturaControlador
 
         $anioActual = (int) date('Y');
         $mesActual = (int) date('n');
+        $ajax = es_peticion_ajax();
         $filtros = filtros_listado_tomar('facturas', 'facturas.php', ['q', 'anio', 'mes'], [
             'q' => '',
             'anio' => (string) $anioActual,
             'mes' => (string) $mesActual,
-        ]);
+        ], !$ajax);
         $busqueda = $filtros['q'];
         $anio = (int) $filtros['anio'];
         $mes = (int) $filtros['mes'];
@@ -86,7 +87,12 @@ final class FacturaControlador
         }
 
         factura_pago_asegurar_tabla();
-        $facturas = factura_listar($busqueda, $anio, $mes);
+
+        if ($ajax) {
+            $facturas = factura_listar($busqueda, $anio, $mes);
+            $pagosPorFactura = factura_pagos_de_listado($facturas);
+            json_respuesta(factura_listado_json($facturas, $pagosPorFactura, $busqueda, $anio, $mes));
+        }
 
         vista_panel('facturas/listado', [
             'usuario' => $usuario,
@@ -97,11 +103,33 @@ final class FacturaControlador
             'mes' => $mes,
             'anios' => $anios,
             'meses' => factura_meses(),
-            'facturas' => $facturas,
-            'itemsPorFactura' => factura_items_de_listado($facturas),
-            'pagosPorFactura' => factura_pagos_de_listado($facturas),
             'pagosSinFactura' => factura_pagos_sin_factura(),
         ]);
+    }
+
+    public static function items(): void
+    {
+        requerir_login();
+        $id = (int) ($_GET['id'] ?? 0);
+        $factura = $id > 0 ? factura_por_id($id) : null;
+
+        if ($factura === null || factura_normalizar_ruc((string) $factura['emisor_ruc']) !== factura_ruc_emisor()) {
+            json_respuesta(['ok' => false, 'mensaje' => 'La factura no existe.'], 404);
+        }
+
+        $items = [];
+        foreach (factura_items($id) as $item) {
+            $items[] = [
+                'item' => (int) $item['item'],
+                'descripcion' => (string) $item['descripcion'],
+                'unidad' => (string) ($item['unidad'] ?: '—'),
+                'cantidad' => number_format((float) $item['cantidad'], 2, '.', ','),
+                'precio_unitario' => number_format((float) $item['precio_unitario'], 2, '.', ','),
+                'total' => number_format((float) $item['total'], 2, '.', ','),
+            ];
+        }
+
+        json_respuesta(['ok' => true, 'items' => $items]);
     }
 
     public static function ver(): void
@@ -532,4 +560,47 @@ function factura_pdf_servir(string $ruta, string $nombre, bool $descargar): neve
     header('Cache-Control: private, max-age=0, must-revalidate');
     readfile($ruta);
     exit;
+}
+
+function factura_listado_vacio(string $busqueda, int $mes): string
+{
+    if ($busqueda !== '') {
+        return 'No hay facturas que coincidan con los filtros.';
+    }
+
+    if ($mes === 0) {
+        return 'No hay facturas cargadas en el año seleccionado.';
+    }
+
+    return 'No hay facturas cargadas en el mes y año seleccionados.';
+}
+
+function factura_listado_json(array $facturas, array $pagosPorFactura, string $busqueda, int $anio, int $mes): array
+{
+    $filas = [];
+    foreach ($facturas as $factura) {
+        $facturaId = (int) $factura['id'];
+        $pago = $pagosPorFactura[$facturaId] ?? null;
+        $filas[] = [
+            'id' => $facturaId,
+            'fecha' => formato_fecha((string) $factura['fecha_emision']),
+            'serie_numero' => (string) $factura['serie_numero'],
+            'cliente' => (string) $factura['cliente_razon_social'],
+            'documento' => (string) $factura['cliente_documento'],
+            'moneda' => (string) $factura['moneda'],
+            'importe' => factura_importe($factura['total']),
+            'pagado' => $pago !== null,
+        ];
+    }
+
+    $anioActual = (int) date('Y');
+    $mesActual = (int) date('n');
+
+    return [
+        'ok' => true,
+        'cantidad' => texto_cantidad_registros(count($facturas)),
+        'vacio' => factura_listado_vacio($busqueda, $mes),
+        'mostrar_limpiar' => $busqueda !== '' || $anio !== $anioActual || $mes !== $mesActual,
+        'facturas' => $filas,
+    ];
 }

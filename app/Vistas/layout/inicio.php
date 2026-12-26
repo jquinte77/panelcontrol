@@ -156,6 +156,7 @@ $flash = flash_tomar();
         </aside>
 
         <main class="app-main">
+            <div id="fragmentoPanel" data-titulo="<?= e($tituloPagina) ?>" data-menu="<?= e($urlActual) ?>">
             <div class="app-content-header">
                 <div class="container-fluid">
                     <div class="row">

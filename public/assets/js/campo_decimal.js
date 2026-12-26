@@ -1,7 +1,9 @@
-document.addEventListener('DOMContentLoaded', function () {
-  const campos = document.querySelectorAll(
+function iniciarCampoDecimal() {
+  const campos = Array.from(document.querySelectorAll(
     'input.campo-decimal, input.campo-monto, input[name="monto"]:not([type="hidden"])'
-  );
+  )).filter(function (campo) {
+    return campo.getAttribute('data-decimal-listo') !== '1';
+  });
   if (campos.length === 0) {
     return;
   }
@@ -33,6 +35,7 @@ document.addEventListener('DOMContentLoaded', function () {
   };
 
   campos.forEach(function (campo) {
+    campo.setAttribute('data-decimal-listo', '1');
     campo.classList.add('campo-decimal');
     campo.setAttribute('inputmode', 'decimal');
     campo.setAttribute('autocomplete', 'off');
@@ -86,4 +89,6 @@ document.addEventListener('DOMContentLoaded', function () {
       aplicar(campo);
     });
   });
-});
+}
+
+document.addEventListener('DOMContentLoaded', iniciarCampoDecimal);

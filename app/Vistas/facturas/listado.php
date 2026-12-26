@@ -81,11 +81,11 @@
                         <div class="card-header">
                             <h3 class="card-title">Facturas cargadas</h3>
                             <div class="card-tools">
-                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($facturas))) ?></span>
+                                <span class="cantidad-registros" id="cantidadFacturas">Cargando...</span>
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-end" method="post" action="<?= e(url_app('facturas.php')) ?>">
+                            <form class="row g-2 align-items-end formulario-listado-ajax" method="post" action="<?= e(url_app('facturas.php')) ?>" data-listado="facturas" data-carga-inicial="1" data-base="<?= e(url_app('facturas.php')) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <div class="col-auto">
                                     <label class="form-label" for="anio">Año</label>
@@ -122,11 +122,9 @@
                                 <div class="col-auto">
                                     <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Filtrar</button>
                                 </div>
-                                <?php if ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')): ?>
-                                    <div class="col-auto">
-                                        <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
-                                    </div>
-                                <?php endif; ?>
+                                <div class="col-auto<?= ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')) ? '' : ' d-none' ?>" id="limpiarFacturasCaja">
+                                    <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                </div>
                             </form>
                         </div>
                         <div class="card-body table-responsive p-0">
@@ -143,104 +141,10 @@
                                         <th class="text-end">Acciones</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <?php if ($facturas === []): ?>
-                                        <tr>
-                                            <td colspan="9" class="text-center text-secondary py-2">
-                                                <?php
-                                                if ($busqueda !== '') {
-                                                    echo 'No hay facturas que coincidan con los filtros.';
-                                                } elseif ((int) $mes === 0) {
-                                                    echo 'No hay facturas cargadas en el año seleccionado.';
-                                                } else {
-                                                    echo 'No hay facturas cargadas en el mes y año seleccionados.';
-                                                }
-                                                ?>
-                                            </td>
-                                        </tr>
-                                    <?php else: ?>
-                                        <?php foreach ($facturas as $factura): ?>
-                                            <?php
-                                            $facturaId = (int) $factura['id'];
-                                            $items = $itemsPorFactura[$facturaId] ?? [];
-                                            $pagoFactura = $pagosPorFactura[$facturaId] ?? null;
-                                            $detalleId = 'detalle-factura-' . $facturaId;
-                                            ?>
-                                            <tr>
-                                                <td class="col-fecha"><?= e(formato_fecha((string) $factura['fecha_emision'])) ?></td>
-                                                <td><?= e((string) $factura['serie_numero']) ?></td>
-                                                <td><?= e((string) $factura['cliente_razon_social']) ?></td>
-                                                <td><?= e((string) $factura['cliente_documento']) ?></td>
-                                                <td class="col-moneda"><?= e((string) $factura['moneda']) ?></td>
-                                                <td class="text-end col-importe"><?= e(factura_importe($factura['total'])) ?></td>
-                                                <td>
-                                                    <?php if ($pagoFactura): ?>
-                                                        <span class="badge text-bg-success">Pagado</span>
-                                                    <?php else: ?>
-                                                        <span class="badge text-bg-warning">Pendiente</span>
-                                                    <?php endif; ?>
-                                                </td>
-                                                <td class="text-end">
-                                                    <button
-                                                        type="button"
-                                                        class="btn btn-outline-primary btn-sm btn-detalle-factura"
-                                                        data-detalle="<?= e($detalleId) ?>"
-                                                        aria-expanded="false"
-                                                        aria-controls="<?= e($detalleId) ?>"
-                                                        title="Ver contenido vendido"
-                                                    >
-                                                        <i class="bi bi-chevron-down"></i>
-                                                    </button>
-                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_ver.php?id=' . $facturaId)) ?>" title="Ver">
-                                                        <i class="bi bi-eye"></i>
-                                                    </a>
-                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pdf_enlace.php?id=' . $facturaId)) ?>" title="Generar PDF y enviar enlace">
-                                                        <i class="bi bi-file-earmark-pdf"></i>
-                                                    </a>
-                                                    <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago.php?id=' . $facturaId)) ?>" title="<?= $pagoFactura ? 'Ver o actualizar pago' : 'Registrar pago' ?>">
-                                                        <i class="bi bi-cash-coin"></i>
-                                                    </a>
-                                                    <?php if ($pagoFactura): ?>
-                                                        <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . $facturaId)) ?>" target="_blank" rel="noopener" title="Ver comprobante">
-                                                            <i class="bi bi-paperclip"></i>
-                                                        </a>
-                                                    <?php endif; ?>
-                                                </td>
-                                            </tr>
-                                            <tr class="fila-detalle-factura d-none" id="<?= e($detalleId) ?>">
-                                                <td colspan="9">
-                                                    <?php if ($items === []): ?>
-                                                        <div class="detalle-venta-vacio">Esta factura no tiene detalle de venta.</div>
-                                                    <?php else: ?>
-                                                        <table class="table table-sm mb-0 tabla-detalle-venta">
-                                                            <thead>
-                                                                <tr>
-                                                                    <th>Ítem</th>
-                                                                    <th>Descripción</th>
-                                                                    <th>Unidad</th>
-                                                                    <th class="text-end">Cantidad</th>
-                                                                    <th class="text-end">Precio unit.</th>
-                                                                    <th class="text-end">Total</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                <?php foreach ($items as $item): ?>
-                                                                    <tr>
-                                                                        <td><?= (int) $item['item'] ?></td>
-                                                                        <td><?= e((string) $item['descripcion']) ?></td>
-                                                                        <td><?= e((string) ($item['unidad'] ?: '—')) ?></td>
-                                                                        <td class="text-end"><?= e(number_format((float) $item['cantidad'], 2, '.', ',')) ?></td>
-                                                                        <td class="text-end"><?= e(number_format((float) $item['precio_unitario'], 2, '.', ',')) ?></td>
-                                                                        <td class="text-end"><?= e(number_format((float) $item['total'], 2, '.', ',')) ?></td>
-                                                                    </tr>
-                                                                <?php endforeach; ?>
-                                                            </tbody>
-                                                        </table>
-                                                    <?php endif; ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    <?php endif; ?>
+                                <tbody id="cuerpoFacturas">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-secondary py-2">Cargando facturas...</td>
+                                    </tr>
                                 </tbody>
                             </table>
                         </div>

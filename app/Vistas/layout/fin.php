@@ -1,5 +1,6 @@
                 </div>
             </div>
+            </div>
         </main>
 
         <footer class="app-footer">

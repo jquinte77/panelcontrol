@@ -12,13 +12,49 @@ final class CobroControlador
     public static function listado(): void
     {
         $usuario = requerir_login();
-        cobros_proceso_si_toca('panel');
+        $ajax = es_peticion_ajax();
+        if (!$ajax) {
+            cobros_proceso_si_toca('panel');
+        }
         $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado'], [
             'q' => '',
             'estado' => '',
-        ]);
+        ], !$ajax);
         $busqueda = $filtros['q'];
         $estado = $filtros['estado'];
+        $cobros = cobro_listar($busqueda, $estado);
+
+        if ($ajax) {
+            $filas = [];
+            foreach ($cobros as $cobro) {
+                $filas[] = [
+                    'id' => (int) $cobro['id'],
+                    'cliente_id' => (int) $cobro['cliente_id'],
+                    'razon_social' => (string) $cobro['razon_social'],
+                    'concepto' => (string) $cobro['concepto'],
+                    'periodo' => (string) $cobro['periodo_etiqueta'],
+                    'monto' => plan_formato_monto((string) $cobro['monto'], (string) $cobro['moneda']),
+                    'saldo' => plan_formato_monto((string) cobro_saldo($cobro), (string) $cobro['moneda']),
+                    'aviso' => formato_fecha((string) $cobro['fecha_aviso']),
+                    'vence' => formato_fecha((string) $cobro['fecha_vencimiento']),
+                    'estado' => cobro_etiqueta_estado((string) $cobro['estado']),
+                    'clase_estado' => cobro_clase_estado((string) $cobro['estado']),
+                    'url_cliente' => url_app('cliente_ver.php?id=' . (int) $cobro['cliente_id']),
+                    'url_ver' => url_app('cobro_ver.php?id=' . (int) $cobro['id']),
+                    'puede_avisar' => $cobro['estado'] !== 'pagado',
+                    'tipo_aviso' => $cobro['fecha_solicitud'] ? ($cobro['fecha_vencimiento'] < date('Y-m-d') ? 'mora' : 'recordatorio') : 'solicitud',
+                    'csrf' => csrf_token(),
+                ];
+            }
+
+            json_respuesta([
+                'ok' => true,
+                'cantidad' => texto_cantidad_registros(count($cobros)),
+                'vacio' => ($busqueda === '' && $estado === '') ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.',
+                'mostrar_limpiar' => $busqueda !== '' || $estado !== '',
+                'cobros' => $filas,
+            ]);
+        }
 
         vista_panel('cobros/listado', [
             'usuario' => $usuario,
@@ -26,7 +62,7 @@ final class CobroControlador
             'subtituloPagina' => 'Cobros del periodo, avisos por correo y pagos',
             'busqueda' => $busqueda,
             'estado' => $estado,
-            'cobros' => cobro_listar($busqueda, $estado),
+            'cobros' => $cobros,
             'ultimoProceso' => cobro_ultimo_proceso(),
         ]);
     }
