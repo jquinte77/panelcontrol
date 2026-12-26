@@ -194,6 +194,9 @@
                                                     <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_ver.php?id=' . $facturaId)) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
+                                                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pdf_enlace.php?id=' . $facturaId)) ?>" title="Generar PDF y enviar enlace">
+                                                        <i class="bi bi-file-earmark-pdf"></i>
+                                                    </a>
                                                     <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago.php?id=' . $facturaId)) ?>" title="<?= $pagoFactura ? 'Ver o actualizar pago' : 'Registrar pago' ?>">
                                                         <i class="bi bi-cash-coin"></i>
                                                     </a>

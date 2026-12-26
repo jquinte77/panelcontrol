@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/Modelos/FacturaModelo.php';
 require_once dirname(__DIR__) . '/Modelos/FacturaPagoModelo.php';
+require_once dirname(__DIR__) . '/Modelos/ClienteModelo.php';
+require_once dirname(__DIR__) . '/Servicios/FacturaPdfServicio.php';
+require_once dirname(__DIR__) . '/Servicios/CorreoServicio.php';
 
 final class FacturaControlador
 {
@@ -155,6 +158,135 @@ final class FacturaControlador
             'tituloPagina' => (string) $factura['serie_numero'],
             'subtituloPagina' => factura_tipo_nombre((string) $factura['tipo_documento']) . ' emitida a ' . $factura['cliente_razon_social'],
             'menuUrlActiva' => 'facturas.php',
+        ]);
+    }
+
+    public static function pdfEnlace(): void
+    {
+        $usuario = requerir_login();
+        $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+        $factura = $id > 0 ? factura_por_id($id) : null;
+
+        if ($factura === null) {
+            flash('warning', 'La factura no existe.');
+            redirect('facturas.php');
+        }
+
+        if (factura_normalizar_ruc((string) $factura['emisor_ruc']) !== factura_ruc_emisor()) {
+            flash('warning', 'Esa factura no pertenece al RUC emisor ' . factura_ruc_emisor() . '.');
+            redirect('facturas.php');
+        }
+
+        $pdf = factura_pdf_generar($factura);
+        if (empty($pdf['ok'])) {
+            flash('danger', (string) ($pdf['mensaje'] ?? 'No se pudo generar el PDF de la factura.'));
+            redirect('factura_ver.php?id=' . $id);
+        }
+
+        try {
+            $enlace = factura_pdf_url($factura);
+        } catch (Throwable $e) {
+            error_log('Error al cifrar enlace de PDF: ' . $e->getMessage());
+            flash('danger', 'No se pudo crear el enlace cifrado del PDF.');
+            redirect('factura_ver.php?id=' . $id);
+        }
+
+        $cliente = null;
+        if (!empty($factura['cliente_id'])) {
+            $cliente = cliente_por_id((int) $factura['cliente_id']);
+        }
+        if ($cliente === null) {
+            $cliente = cliente_por_ruc(factura_normalizar_ruc((string) $factura['cliente_documento']));
+        }
+
+        $errores = [];
+        $correo = trim((string) ($cliente['correo'] ?? ''));
+        $telefono = trim((string) ($cliente['telefono'] ?? ''));
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $correo = trim((string) ($_POST['correo'] ?? ''));
+
+            if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+                $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($correo === '' || filter_var($correo, FILTER_VALIDATE_EMAIL) === false) {
+                $errores['correo'] = 'Ingresa un correo válido para enviar el enlace.';
+            } else {
+                $texto = "Hola,\r\n"
+                    . 'Descarga el PDF de tu ' . strtolower(factura_tipo_nombre((string) $factura['tipo_documento']))
+                    . ' ' . $factura['serie_numero'] . " en este enlace:\r\n"
+                    . $enlace . "\r\n"
+                    . 'El enlace vence en ' . FACTURA_PDF_DIAS_ENLACE . " días.\r\n"
+                    . 'Sayge Perú';
+                $envio = correo_enviar($correo, 'PDF de ' . $factura['serie_numero'] . ' | Sayge Perú', $texto);
+
+                if (!empty($envio['ok'])) {
+                    flash('success', 'El enlace del PDF se envió a ' . $correo . '.');
+                    redirect('factura_pdf_enlace.php?id=' . $id);
+                }
+
+                $errores['formulario'] = 'No se pudo enviar el correo. Revisa la configuración de correo e inténtalo de nuevo.';
+            }
+        }
+
+        vista_panel('facturas/pdf_enlace', [
+            'usuario' => $usuario,
+            'factura' => $factura,
+            'enlace' => $enlace,
+            'correo' => $correo,
+            'telefono' => $telefono,
+            'errores' => $errores,
+            'tituloPagina' => 'PDF de ' . $factura['serie_numero'],
+            'subtituloPagina' => 'Envía el enlace cifrado para que el cliente descargue su PDF',
+            'menuUrlActiva' => 'facturas.php',
+        ]);
+    }
+
+    public static function pdfArchivo(): void
+    {
+        requerir_login();
+        $id = (int) ($_GET['id'] ?? 0);
+        $factura = $id > 0 ? factura_por_id($id) : null;
+
+        if ($factura === null || factura_normalizar_ruc((string) $factura['emisor_ruc']) !== factura_ruc_emisor()) {
+            http_response_code(404);
+            echo 'Factura no encontrada.';
+            exit;
+        }
+
+        $pdf = factura_pdf_generar($factura);
+        if (empty($pdf['ok']) || empty($pdf['ruta']) || !is_file((string) $pdf['ruta'])) {
+            http_response_code(500);
+            echo 'No se pudo generar el PDF.';
+            exit;
+        }
+
+        factura_pdf_servir((string) $pdf['ruta'], (string) $pdf['nombre'], false);
+    }
+
+    public static function pdfPublico(): void
+    {
+        $token = trim((string) ($_GET['d'] ?? ''));
+        $factura = $token !== '' ? factura_pdf_por_token($token) : null;
+        $errores = [];
+        $pdfListo = false;
+
+        if ($factura === null) {
+            $errores['formulario'] = 'El enlace del PDF no es válido o ya venció.';
+        } else {
+            $pdf = factura_pdf_asegurar($factura);
+            $pdfListo = !empty($pdf['ok']);
+            if (!$pdfListo) {
+                $errores['formulario'] = 'No se pudo preparar el PDF de la factura.';
+            } elseif ((string) ($_GET['descargar'] ?? '') === '1') {
+                factura_pdf_servir((string) $pdf['ruta'], (string) $pdf['nombre'], true);
+            }
+        }
+
+        vista('facturas/pdf_publico', [
+            'factura' => $factura,
+            'token' => $token,
+            'errores' => $errores,
+            'pdfListo' => $pdfListo,
         ]);
     }
 
@@ -388,4 +520,16 @@ final class FacturaControlador
         readfile($ruta);
         exit;
     }
+}
+
+function factura_pdf_servir(string $ruta, string $nombre, bool $descargar): never
+{
+    $nombre = str_replace(['"', "\r", "\n"], '', $nombre);
+    header('Content-Type: application/pdf');
+    header('Content-Length: ' . (string) filesize($ruta));
+    header('Content-Disposition: ' . ($descargar ? 'attachment' : 'inline') . '; filename="' . $nombre . '"');
+    header('X-Content-Type-Options: nosniff');
+    header('Cache-Control: private, max-age=0, must-revalidate');
+    readfile($ruta);
+    exit;
 }

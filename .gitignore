@@ -1,6 +1,7 @@
 # Configuración local con credenciales
 /config/database.php
 /config/correo.php
+/config/enlace.php
 
 # Facturas reales de clientes
 /uploads/facturas/*

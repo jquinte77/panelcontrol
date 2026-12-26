@@ -2,6 +2,9 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos de la factura</h3>
                             <div class="card-tools">
+                                <a href="<?= e(url_app('factura_pdf_enlace.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-primary btn-sm">
+                                    Enviar PDF
+                                </a>
                                 <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">
                                     <?= !empty($pago) ? 'Ver pago' : 'Registrar pago' ?>
                                 </a>
