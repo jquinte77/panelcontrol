@@ -38,7 +38,7 @@
         <h3 class="card-title">Enviar enlace por WhatsApp</h3>
     </div>
     <div class="card-body">
-        <p class="mb-2 small">Se usa la sesión de WhatsApp ya abierta en este navegador.</p>
+        <p class="mb-2 small">Se envía con la sesión de WhatsApp que ya tienes abierta. No se abre otra ventana de WhatsApp Web.</p>
         <label class="form-label" for="telefonoWhatsapp">Teléfono del cliente</label>
         <div class="input-group input-group-sm grupo-whatsapp">
             <input
@@ -144,10 +144,22 @@
         }
 
         const texto = 'Hola, descarga el PDF de tu factura ' + <?= json_encode((string) $factura['serie_numero'], JSON_UNESCAPED_UNICODE) ?> + ' de Sayge Perú:\n' + enlace.value;
-        const urlWhatsapp = 'https://web.whatsapp.com/send?phone=' + numero + '&text=' + encodeURIComponent(texto);
-        const sesionWhatsapp = window.open(urlWhatsapp, 'whatsappSayge');
-        if (sesionWhatsapp) {
-            sesionWhatsapp.focus();
+        const urlApp = 'whatsapp://send?phone=' + numero + '&text=' + encodeURIComponent(texto);
+
+        const abrirApp = document.createElement('a');
+        abrirApp.href = urlApp;
+        abrirApp.style.display = 'none';
+        document.body.appendChild(abrirApp);
+        abrirApp.click();
+        abrirApp.remove();
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(texto).catch(function () {});
+        }
+
+        if (aviso) {
+            aviso.textContent = 'Se usó la sesión de WhatsApp ya abierta. Si el chat no aparece, pega el mensaje copiado.';
+            aviso.className = 'form-text text-success d-block';
         }
     });
 </script>

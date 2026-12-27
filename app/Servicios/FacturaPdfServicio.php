@@ -149,16 +149,12 @@ function factura_pdf_asegurar(array $factura): array
 
 function factura_pdf_token(int $facturaId): string
 {
-    return enlace_cifrar([
-        'f' => $facturaId,
-        'e' => time() + (FACTURA_PDF_DIAS_ENLACE * 86400),
-        'p' => 'pdf',
-    ]);
+    return enlace_cifrar_pdf($facturaId, time() + (FACTURA_PDF_DIAS_ENLACE * 86400));
 }
 
 function factura_pdf_por_token(string $token): ?array
 {
-    $datos = enlace_descifrar($token);
+    $datos = enlace_descifrar_pdf($token);
     if ($datos === null) {
         return null;
     }

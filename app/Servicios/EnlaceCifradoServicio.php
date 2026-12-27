@@ -55,16 +55,15 @@ function enlace_base64url_decode(string $texto): ?string
     return $binario === false ? null : $binario;
 }
 
-function enlace_cifrar(array $datos): string
+function enlace_cifrar_binario(string $plano): string
 {
-    $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-    if (!is_string($json) || $json === '') {
+    if ($plano === '') {
         throw new RuntimeException('No se pudieron preparar los datos del enlace.');
     }
 
     $iv = random_bytes(12);
     $tag = '';
-    $cifrado = openssl_encrypt($json, 'aes-256-gcm', enlace_cifrado_clave(), OPENSSL_RAW_DATA, $iv, $tag);
+    $cifrado = openssl_encrypt($plano, 'aes-256-gcm', enlace_cifrado_clave(), OPENSSL_RAW_DATA, $iv, $tag);
     if (!is_string($cifrado) || $cifrado === '' || strlen($tag) !== 16) {
         throw new RuntimeException('No se pudo cifrar el enlace.');
     }
@@ -72,7 +71,7 @@ function enlace_cifrar(array $datos): string
     return enlace_base64url($iv . $tag . $cifrado);
 }
 
-function enlace_descifrar(string $token): ?array
+function enlace_descifrar_binario(string $token): ?string
 {
     $token = trim($token);
     if ($token === '' || !preg_match('/^[A-Za-z0-9\-_]+$/', $token)) {
@@ -89,16 +88,62 @@ function enlace_descifrar(string $token): ?array
     $cifrado = substr($binario, 28);
 
     try {
-        $json = openssl_decrypt($cifrado, 'aes-256-gcm', enlace_cifrado_clave(), OPENSSL_RAW_DATA, $iv, $tag);
+        $plano = openssl_decrypt($cifrado, 'aes-256-gcm', enlace_cifrado_clave(), OPENSSL_RAW_DATA, $iv, $tag);
     } catch (Throwable $e) {
         return null;
     }
 
+    return is_string($plano) && $plano !== '' ? $plano : null;
+}
+
+function enlace_cifrar(array $datos): string
+{
+    $json = json_encode($datos, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     if (!is_string($json) || $json === '') {
+        throw new RuntimeException('No se pudieron preparar los datos del enlace.');
+    }
+
+    return enlace_cifrar_binario($json);
+}
+
+function enlace_descifrar(string $token): ?array
+{
+    $json = enlace_descifrar_binario($token);
+    if ($json === null) {
         return null;
     }
 
     $datos = json_decode($json, true);
+
+    return is_array($datos) ? $datos : null;
+}
+
+function enlace_cifrar_pdf(int $facturaId, int $expira): string
+{
+    return enlace_cifrar_binario(pack('CNN', 1, $facturaId, $expira));
+}
+
+function enlace_descifrar_pdf(string $token): ?array
+{
+    $plano = enlace_descifrar_binario($token);
+    if ($plano === null) {
+        return null;
+    }
+
+    if (strlen($plano) === 9) {
+        $datos = unpack('Cversion/Nfactura/Nexpira', $plano);
+        if (!is_array($datos) || (int) $datos['version'] !== 1) {
+            return null;
+        }
+
+        return [
+            'f' => (int) $datos['factura'],
+            'e' => (int) $datos['expira'],
+            'p' => 'pdf',
+        ];
+    }
+
+    $datos = json_decode($plano, true);
 
     return is_array($datos) ? $datos : null;
 }
