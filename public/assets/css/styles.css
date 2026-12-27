@@ -70,6 +70,12 @@
     background-color: rgba(0, 0, 0, 0.2);
 }
 
+.layout-fixed .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 1034;
+}
+
 .sidebar-open .app-header {
     z-index: 1040;
 }
@@ -80,6 +86,62 @@
         height: calc(100dvh - 51px);
         bottom: auto;
     }
+}
+
+[data-bs-theme="light"] {
+    --bs-body-color: #14181c;
+    --bs-secondary-color: #3a424a;
+    --bs-tertiary-color: #4a535c;
+    --bs-heading-color: #0d1114;
+    --bs-emphasis-color: #000;
+}
+
+[data-bs-theme="dark"] {
+    --bs-body-color: #f4f6f8;
+    --bs-secondary-color: #d5dbe1;
+    --bs-tertiary-color: #c5ccd3;
+    --bs-heading-color: #fff;
+    --bs-emphasis-color: #fff;
+}
+
+.vista-compacta,
+.login-page {
+    color: var(--bs-body-color);
+    font-weight: 500;
+}
+
+.app-header .nav-link,
+.app-header .navbar-nav .nav-link,
+.app-header .dropdown-toggle {
+    color: var(--bs-body-color);
+    font-weight: 500;
+}
+
+.app-sidebar .sidebar-menu .nav-header,
+.app-sidebar .sidebar-menu .nav-item .nav-link,
+.app-sidebar .sidebar-menu .nav-item .nav-link p,
+.app-sidebar .sidebar-brand .brand-text {
+    color: #f3f5f7;
+    font-weight: 500;
+}
+
+.text-secondary,
+.form-text,
+.cantidad-registros,
+.breadcrumb,
+.app-footer {
+    color: var(--bs-secondary-color) !important;
+}
+
+.form-control::placeholder,
+.form-select,
+.form-control {
+    color: var(--bs-body-color);
+}
+
+.form-control::placeholder {
+    color: var(--bs-secondary-color);
+    opacity: 0.92;
 }
 
 .vista-compacta {
@@ -156,8 +218,22 @@
     line-height: 1.15;
 }
 
-.vista-compacta .card-tools .btn {
+.vista-compacta .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.vista-compacta .card-tools {
+    margin-left: auto;
+}
+
+.vista-compacta .card-tools .btn,
+.vista-compacta .card-footer .btn,
+.vista-compacta .grupo-whatsapp .btn {
     padding: 0.12rem 0.4rem;
+    white-space: nowrap;
 }
 
 .cantidad-registros {

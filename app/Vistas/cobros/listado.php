@@ -4,7 +4,7 @@
                             <div class="card-tools">
                                 <form method="post" action="<?= e(url_app('proceso_cobros.php')) ?>" class="d-inline">
                                     <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Ejecutar ahora</button>
+                                    <button type="submit" class="btn btn-outline-primary btn-sm" title="Ejecutar ahora">Ejecutar</button>
                                 </form>
                             </div>
                         </div>
@@ -27,8 +27,8 @@
                             <h3 class="card-title">Cobros</h3>
                             <div class="card-tools d-flex align-items-center gap-2">
                                 <span class="cantidad-registros" id="cantidadCobros"><?= e(texto_cantidad_registros(count($cobros))) ?></span>
-                                <a href="<?= e(url_app('cliente_constancia.php')) ?>" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-receipt"></i> Enlace de constancia
+                                <a href="<?= e(url_app('cliente_constancia.php')) ?>" class="btn btn-outline-primary btn-sm" title="Enlace de constancia">
+                                    <i class="bi bi-receipt"></i> Constancia
                                 </a>
                             </div>
                         </div>

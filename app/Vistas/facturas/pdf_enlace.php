@@ -51,7 +51,7 @@
                 value="<?= e($telefono) ?>"
             >
             <button type="button" class="btn btn-success btn-sm" id="enviarEnlaceWhatsapp">
-                <i class="bi bi-whatsapp"></i> Enviar por WhatsApp
+                <i class="bi bi-whatsapp"></i> WhatsApp
             </button>
         </div>
         <div id="whatsappAviso" class="invalid-feedback"></div>
@@ -81,7 +81,7 @@
             >
             <div class="d-flex justify-content-end mt-2">
                 <button type="submit" class="btn btn-primary btn-sm">
-                    <i class="bi bi-envelope"></i> Enviar enlace
+                    <i class="bi bi-envelope"></i> Enviar
                 </button>
             </div>
             <?php if (isset($errores['correo'])): ?>

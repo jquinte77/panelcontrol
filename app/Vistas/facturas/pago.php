@@ -38,8 +38,8 @@
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacionFactura">
-                        Relacionar pago
+                    <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacionFactura" title="Relacionar pago">
+                        Relacionar
                     </button>
                 </div>
                 <?php if (isset($errores['pago_id'])): ?>
@@ -97,11 +97,11 @@
             </div>
             <div class="d-flex gap-2 mt-2">
                 <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarPago" data-bs-toggle="modal" data-bs-target="#modalConfirmarPago">
-                    <i class="bi bi-check-lg"></i> Guardar pago
+                    <i class="bi bi-check-lg"></i> Guardar
                 </button>
                 <?php if ($pagoExistente): ?>
                     <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
-                        <i class="bi bi-paperclip"></i> Ver comprobante
+                        <i class="bi bi-paperclip"></i> Comprobante
                     </a>
                 <?php endif; ?>
             </div>
@@ -156,7 +156,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm" form="formularioPagoFactura">Confirmar pago</button>
+                <button type="submit" class="btn btn-primary btn-sm" form="formularioPagoFactura">Confirmar</button>
             </div>
         </div>
     </div>

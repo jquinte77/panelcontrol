@@ -3,10 +3,10 @@
                             <h3 class="card-title">Datos de la factura</h3>
                             <div class="card-tools">
                                 <a href="<?= e(url_app('factura_pdf_enlace.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-primary btn-sm">
-                                    Enviar PDF
+                                    PDF
                                 </a>
-                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">
-                                    <?= !empty($pago) ? 'Ver pago' : 'Registrar pago' ?>
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="<?= !empty($pago) ? 'Ver pago' : 'Registrar pago' ?>">
+                                    Pago
                                 </a>
                                 <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
                             </div>
@@ -78,7 +78,7 @@
                                     <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
                                 <?php endif; ?>
                                 <p class="mb-2 small text-secondary">Todavía no se registró el comprobante de pago.</p>
-                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm">Registrar pago</a>
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="Registrar pago">Pago</a>
                                 <?php if ($pagosSinFactura !== []): ?>
                                     <form method="post" action="<?= e(url_app('factura_ver.php?id=' . (int) $factura['id'])) ?>" class="formulario-pago-factura mt-3" id="formularioRelacionarPagoFactura">
                                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
@@ -96,8 +96,8 @@
                                                     </option>
                                                 <?php endforeach; ?>
                                             </select>
-                                            <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacionFactura">
-                                                Relacionar pago
+                                            <button type="button" class="btn btn-outline-success btn-sm" data-bs-toggle="modal" data-bs-target="#modalConfirmarRelacionFactura" title="Relacionar pago">
+                                                Relacionar
                                             </button>
                                         </div>
                                         <?php if (isset($errores['pago_id'])): ?>

@@ -57,7 +57,7 @@
             </div>
             <div class="d-flex gap-2 mt-2">
                 <button type="button" class="btn btn-primary btn-sm" id="btnConfirmarPago">
-                    <i class="bi bi-check-lg"></i> Guardar pago
+                    <i class="bi bi-check-lg"></i> Guardar
                 </button>
             </div>
         </form>
@@ -86,7 +86,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
-                <button type="submit" class="btn btn-primary btn-sm" form="formularioPagoFactura">Confirmar pago</button>
+                <button type="submit" class="btn btn-primary btn-sm" form="formularioPagoFactura">Confirmar</button>
             </div>
         </div>
     </div>

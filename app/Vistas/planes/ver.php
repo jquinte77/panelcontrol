@@ -41,8 +41,8 @@
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
-                            <a href="<?= e(url_app('planes.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
-                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $plan['cliente_id'])) ?>" class="btn btn-outline-primary btn-sm">Otro plan de este cliente</a>
+                            <a href="<?= e(url_app('planes.php')) ?>" class="btn btn-outline-secondary btn-sm" title="Volver al listado">Volver</a>
+                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $plan['cliente_id'])) ?>" class="btn btn-outline-primary btn-sm" title="Otro plan de este cliente">Otro plan</a>
                         </div>
                     </div>
 

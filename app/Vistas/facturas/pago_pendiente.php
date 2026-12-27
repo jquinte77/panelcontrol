@@ -63,8 +63,8 @@
                     <?php endif; ?>
                 </div>
                 <div class="col-auto">
-                    <button type="button" class="btn btn-primary btn-sm" id="btnRelacionarFactura" <?= $facturas === [] ? 'disabled' : '' ?>>
-                        Relacionar factura
+                    <button type="button" class="btn btn-primary btn-sm" id="btnRelacionarFactura" title="Relacionar factura" <?= $facturas === [] ? 'disabled' : '' ?>>
+                        Relacionar
                     </button>
                 </div>
             </div>

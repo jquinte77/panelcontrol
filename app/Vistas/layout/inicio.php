@@ -104,8 +104,8 @@ $flash = flash_tomar();
                                 </p>
                             </li>
                             <li class="user-footer d-flex justify-content-between align-items-center gap-2">
-                                <a href="<?= e(url_app('cambiar_password.php')) ?>" class="btn btn-outline-primary btn-sm">Cambiar contraseña</a>
-                                <a href="<?= e(url_app('logout.php')) ?>" class="btn btn-outline-danger btn-sm">Cerrar sesión</a>
+                                <a href="<?= e(url_app('cambiar_password.php')) ?>" class="btn btn-outline-primary btn-sm" title="Cambiar contraseña">Contraseña</a>
+                                <a href="<?= e(url_app('logout.php')) ?>" class="btn btn-outline-danger btn-sm" title="Cerrar sesión">Salir</a>
                             </li>
                         </ul>
                     </li>

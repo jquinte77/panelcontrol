@@ -19,8 +19,8 @@
                                         multiple
                                         required
                                     >
-                                    <button type="submit" class="btn btn-primary btn-sm text-nowrap">
-                                        <i class="bi bi-upload"></i> Subir y leer XML
+                                    <button type="submit" class="btn btn-primary btn-sm text-nowrap" title="Subir y leer XML">
+                                        <i class="bi bi-upload"></i> Subir
                                     </button>
                                 </div>
                             </form>
@@ -33,8 +33,8 @@
                             <h3 class="card-title">Pagos sin factura</h3>
                             <div class="card-tools">
                                 <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($pagosSinFactura))) ?></span>
-                                <a href="<?= e(url_app('factura_pago_nuevo.php')) ?>" class="btn btn-primary btn-sm">
-                                    <i class="bi bi-plus-lg"></i> Registrar pago
+                                <a href="<?= e(url_app('factura_pago_nuevo.php')) ?>" class="btn btn-primary btn-sm" title="Registrar pago">
+                                    <i class="bi bi-plus-lg"></i> Pago
                                 </a>
                             </div>
                         </div>
@@ -65,8 +65,8 @@
                                                     <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoSuelto['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
                                                         <i class="bi bi-paperclip"></i>
                                                     </a>
-                                                    <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago_pendiente.php?id=' . (int) $pagoSuelto['id'])) ?>">
-                                                        Relacionar factura
+                                                    <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago_pendiente.php?id=' . (int) $pagoSuelto['id'])) ?>" title="Relacionar factura">
+                                                        Relacionar
                                                     </a>
                                                 </td>
                                             </tr>

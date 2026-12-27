@@ -44,7 +44,7 @@
                     <form method="post" action="<?= e(url_app('constancia_pago.php')) ?>">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="accion" value="cambiar">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Usar otro RUC</button>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" title="Usar otro RUC">Otro RUC</button>
                     </form>
                 <?php else: ?>
                     <p class="login-box-msg"><?= e($cliente['razon_social']) ?></p>
@@ -125,14 +125,14 @@
                             <?php endif; ?>
                         </div>
                         <div class="d-grid gap-2">
-                            <button type="submit" class="btn btn-primary btn-sm">Enviar constancia</button>
+                            <button type="submit" class="btn btn-primary btn-sm" title="Enviar constancia">Enviar</button>
                         </div>
                     </form>
                     <?php if (empty($identificado)): ?>
                     <form method="post" action="<?= e(url_app('constancia_pago.php')) ?>" class="mt-2">
                         <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                         <input type="hidden" name="accion" value="cambiar">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm">Usar otro RUC</button>
+                        <button type="submit" class="btn btn-outline-secondary btn-sm" title="Usar otro RUC">Otro RUC</button>
                     </form>
                     <?php endif; ?>
                 <?php endif; ?>

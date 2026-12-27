@@ -2,8 +2,8 @@
                         <div class="card-header">
                             <h3 class="card-title">Datos del cliente</h3>
                             <div class="card-tools">
-                                <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-plus-lg"></i> Plan de cobro
+                                <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm" title="Plan de cobro">
+                                    <i class="bi bi-plus-lg"></i> Plan
                                 </a>
                                 <a href="<?= e(url_app('cliente_form.php?id=' . (int) $cliente['id'])) ?>" class="btn btn-primary btn-sm">
                                     <i class="bi bi-pencil"></i> Editar
@@ -27,8 +27,8 @@
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
-                            <a href="<?= e(url_app('clientes.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver al listado</a>
-                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm">Nuevo plan</a>
+                            <a href="<?= e(url_app('clientes.php')) ?>" class="btn btn-outline-secondary btn-sm" title="Volver al listado">Volver</a>
+                            <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm" title="Nuevo plan">Nuevo</a>
                             <button
                                 type="button"
                                 class="btn btn-outline-danger btn-sm"

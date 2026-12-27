@@ -3,8 +3,8 @@
                             <h3 class="card-title">Planes de cobro</h3>
                             <div class="card-tools d-flex align-items-center gap-2">
                                 <span class="cantidad-registros" id="cantidadPlanes"><?= e(texto_cantidad_registros(count($planes))) ?></span>
-                                <a href="<?= e(url_app('plan_form.php')) ?>" class="btn btn-primary btn-sm">
-                                    <i class="bi bi-plus-lg"></i> Nuevo plan
+                                <a href="<?= e(url_app('plan_form.php')) ?>" class="btn btn-primary btn-sm" title="Nuevo plan">
+                                    <i class="bi bi-plus-lg"></i> Nuevo
                                 </a>
                             </div>
                         </div>

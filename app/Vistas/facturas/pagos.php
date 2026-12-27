@@ -3,8 +3,8 @@
         <h3 class="card-title">Pagos pendientes de factura</h3>
         <div class="card-tools">
             <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($pagosSinFactura))) ?></span>
-            <a href="<?= e(url_app('factura_pago_nuevo.php')) ?>" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-lg"></i> Registrar pago
+            <a href="<?= e(url_app('factura_pago_nuevo.php')) ?>" class="btn btn-primary btn-sm" title="Registrar pago">
+                <i class="bi bi-plus-lg"></i> Pago
             </a>
         </div>
     </div>
@@ -38,7 +38,7 @@
                                     <i class="bi bi-paperclip"></i>
                                 </a>
                                 <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago_pendiente.php?id=' . (int) $pago['id'])) ?>" title="Relacionar factura">
-                                    Relacionar factura
+                                    Relacionar
                                 </a>
                             </td>
                         </tr>

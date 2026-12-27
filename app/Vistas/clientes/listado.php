@@ -3,14 +3,14 @@
                             <h3 class="card-title">Clientes</h3>
                             <div class="card-tools d-flex align-items-center gap-2">
                                 <span class="cantidad-registros" id="cantidadClientes"><?= e(texto_cantidad_registros(count($clientes))) ?></span>
-                                <a href="<?= e(url_app('cliente_alta.php')) ?>" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-link-45deg"></i> Enlace de alta
+                                <a href="<?= e(url_app('cliente_alta.php')) ?>" class="btn btn-outline-primary btn-sm" title="Enlace de alta">
+                                    <i class="bi bi-link-45deg"></i> Alta
                                 </a>
-                                <a href="<?= e(url_app('cliente_contacto.php')) ?>" class="btn btn-outline-primary btn-sm">
-                                    <i class="bi bi-telephone"></i> Enlace de contacto
+                                <a href="<?= e(url_app('cliente_contacto.php')) ?>" class="btn btn-outline-primary btn-sm" title="Enlace de contacto">
+                                    <i class="bi bi-telephone"></i> Contacto
                                 </a>
-                                <a href="<?= e(url_app('cliente_form.php')) ?>" class="btn btn-primary btn-sm">
-                                    <i class="bi bi-plus-lg"></i> Nuevo cliente
+                                <a href="<?= e(url_app('cliente_form.php')) ?>" class="btn btn-primary btn-sm" title="Nuevo cliente">
+                                    <i class="bi bi-plus-lg"></i> Nuevo
                                 </a>
                             </div>
                         </div>

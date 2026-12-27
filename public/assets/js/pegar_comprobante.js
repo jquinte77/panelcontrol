@@ -13,7 +13,8 @@ function iniciarPegarComprobante() {
   const boton = document.createElement('button');
   boton.type = 'button';
   boton.className = 'btn btn-outline-primary btn-sm';
-  boton.textContent = 'Pegar captura';
+  boton.textContent = 'Pegar';
+  boton.title = 'Pegar captura';
 
   const ayuda = document.createElement('span');
   ayuda.className = 'form-text';
