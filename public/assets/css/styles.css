@@ -786,13 +786,44 @@ body.espera-activa {
         font-size: calc(100% + 2pt);
     }
 
+    .vista-compacta .app-content {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .vista-compacta .app-content .container-fluid,
+    .vista-compacta .app-content-header .container-fluid {
+        padding-left: 0.2rem;
+        padding-right: 0.2rem;
+    }
+
+    .vista-compacta .app-header .container-fluid {
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+
+    .vista-compacta .app-footer {
+        padding-left: 0.35rem;
+        padding-right: 0.35rem;
+    }
+
     .formulario-alta {
-        margin-left: -0.52rem;
-        margin-right: -0.52rem;
+        margin-left: 0;
+        margin-right: 0;
     }
 
     .formulario-alta .grupo-whatsapp {
         width: 100%;
+    }
+
+    .login-page .login-box,
+    .alta-box {
+        width: 100%;
+        max-width: 100%;
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0.2rem;
+        padding-right: 0.2rem;
     }
 }
 
