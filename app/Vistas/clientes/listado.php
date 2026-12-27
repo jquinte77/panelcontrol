@@ -17,7 +17,7 @@
                         <div class="card-body border-bottom">
                             <form class="row g-2 align-items-center formulario-listado-ajax" method="post" action="<?= e(url_app('clientes.php')) ?>" data-listado="clientes">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                <div class="col-md-8 col-lg-6">
+                                <div class="col">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
                                         type="search"
@@ -29,10 +29,12 @@
                                     >
                                 </div>
                                 <div class="col-auto">
-                                    <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
-                                </div>
-                                <div class="col-auto<?= $busqueda !== '' ? '' : ' d-none' ?>" id="limpiarClientesCaja">
-                                    <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                    <div class="d-flex gap-2 filtro-acciones">
+                                        <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
+                                        <div class="<?= $busqueda !== '' ? '' : 'd-none' ?>" id="limpiarClientesCaja">
+                                            <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </form>
                         </div>

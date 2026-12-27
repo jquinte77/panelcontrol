@@ -68,26 +68,26 @@
                             <?php if (isset($errores['formulario'])): ?>
                                 <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
                             <?php endif; ?>
-                            <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" enctype="multipart/form-data" class="formulario-espera" novalidate>
+                            <form method="post" action="<?= e(url_app('cobro_ver.php?id=' . (int) $cobro['id'])) ?>" enctype="multipart/form-data" class="formulario-espera formulario-cobro-pago" novalidate>
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
                                 <input type="hidden" name="accion" value="pago">
                                 <div class="row g-2">
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <label class="form-label" for="fecha_pago">Fecha</label>
                                         <input type="text" class="form-control form-control-sm campo-fecha<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" required>
                                         <?php if (isset($errores['fecha_pago'])): ?>
                                             <div class="invalid-feedback"><?= e($errores['fecha_pago']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <label class="form-label" for="monto">Monto</label>
                                         <input type="text" class="form-control form-control-sm campo-monto campo-decimal<?= isset($errores['monto']) ? ' is-invalid' : '' ?>" id="monto" name="monto" value="<?= e($pago['monto']) ?>" inputmode="decimal" autocomplete="off" required>
                                         <?php if (isset($errores['monto'])): ?>
                                             <div class="invalid-feedback"><?= e($errores['monto']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <label class="form-label" for="medio_pago">Medio de pago</label>
                                         <select class="form-select form-select-sm<?= isset($errores['medio_pago']) ? ' is-invalid' : '' ?>" id="medio_pago" name="medio_pago" required>
                                             <?php foreach (cobro_medios_pago() as $codigo => $etiqueta): ?>
@@ -98,7 +98,7 @@
                                             <div class="invalid-feedback"><?= e($errores['medio_pago']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-6 col-md-3">
                                         <label class="form-label" for="factura_id">Factura emitida</label>
                                         <select class="form-select form-select-sm<?= isset($errores['factura_id']) ? ' is-invalid' : '' ?>" id="factura_id" name="factura_id">
                                             <option value="">Sin factura todavía</option>
@@ -112,14 +112,14 @@
                                             <div class="invalid-feedback"><?= e($errores['factura_id']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-6">
+                                    <div class="col-12">
                                         <label class="form-label" for="comprobante">Comprobante JPG o PNG</label>
                                         <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
                                         <?php if (isset($errores['comprobante'])): ?>
                                             <div class="invalid-feedback d-block"><?= e($errores['comprobante']) ?></div>
                                         <?php endif; ?>
                                     </div>
-                                    <div class="col-md-6">
+                                    <div class="col-12">
                                         <label class="form-label" for="nota">Nota</label>
                                         <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" value="<?= e($pago['nota']) ?>" maxlength="255">
                                         <?php if (isset($errores['nota'])): ?>

@@ -17,7 +17,7 @@ $clase = static function (string $campo) use ($errores): string {
     <?php endif; ?>
 
     <div class="row g-2">
-        <div class="col-md-6">
+        <div class="col-12 col-md-6">
             <label class="form-label" for="cliente_id">Cliente</label>
             <select class="form-select form-select-sm combo-cliente<?= $clase('cliente_id') ?>" id="cliente_id" name="cliente_id" required autofocus>
                 <option value="">Selecciona un cliente</option>
@@ -31,7 +31,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['cliente_id']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-6">
+        <div class="col-12 col-md-6">
             <label class="form-label" for="concepto">Concepto</label>
             <input
                 type="text"
@@ -47,7 +47,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['concepto']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="monto">Monto</label>
             <input
                 type="text"
@@ -63,7 +63,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['monto']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="moneda">Moneda</label>
             <select class="form-select form-select-sm combo-moneda<?= $clase('moneda') ?>" id="moneda" name="moneda" required>
                 <?php foreach (plan_monedas() as $codigo => $etiqueta): ?>
@@ -74,7 +74,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['moneda']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="periodicidad">Periodicidad</label>
             <select class="form-select form-select-sm combo-periodicidad<?= $clase('periodicidad') ?>" id="periodicidad" name="periodicidad" required>
                 <?php foreach (plan_periodicidades() as $codigo => $etiqueta): ?>
@@ -85,7 +85,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['periodicidad']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="dia_vencimiento">Día de vencimiento</label>
             <input
                 type="number"
@@ -101,7 +101,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['dia_vencimiento']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="fecha_inicio">Fecha de inicio</label>
             <input
                 type="text"
@@ -118,7 +118,7 @@ $clase = static function (string $campo) use ($errores): string {
                 <div class="invalid-feedback"><?= e($errores['fecha_inicio']) ?></div>
             <?php endif; ?>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="dias_aviso">Días de anticipación del aviso</label>
             <input
                 type="number"
@@ -135,7 +135,7 @@ $clase = static function (string $campo) use ($errores): string {
             <?php endif; ?>
             <div class="form-text">Por ejemplo, 5 días antes del vencimiento.</div>
         </div>
-        <div class="col-md-3">
+        <div class="col-6 col-md-3">
             <label class="form-label" for="estado">Estado</label>
             <select class="form-select form-select-sm combo-estado<?= $clase('estado') ?>" id="estado" name="estado" required>
                 <?php foreach (plan_estados() as $codigo => $etiqueta): ?>

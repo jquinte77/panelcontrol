@@ -11,7 +11,7 @@
                         <div class="card-body border-bottom">
                             <form class="row g-2 align-items-center formulario-listado-ajax" method="post" action="<?= e(url_app('planes.php')) ?>" data-listado="planes">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                <div class="col-md-6 col-lg-5">
+                                <div class="col-12 col-md">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
                                         type="search"
@@ -22,7 +22,7 @@
                                         placeholder="Buscar por RUC, razón social o concepto"
                                     >
                                 </div>
-                                <div class="col-md-3 col-lg-2">
+                                <div class="col-6 col-md-3 col-lg-2">
                                     <label class="visually-hidden" for="estado">Estado</label>
                                     <select class="form-select form-select-sm" id="estado" name="estado">
                                         <option value="">Todos los estados</option>
@@ -31,11 +31,13 @@
                                         <?php endforeach; ?>
                                     </select>
                                 </div>
-                                <div class="col-auto">
-                                    <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
-                                </div>
-                                <div class="col-auto<?= ($busqueda !== '' || $estado !== '') ? '' : ' d-none' ?>" id="limpiarPlanesCaja">
-                                    <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                <div class="col-6 col-md-auto">
+                                    <div class="d-flex gap-2 filtro-acciones">
+                                        <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
+                                        <div class="<?= ($busqueda !== '' || $estado !== '') ? '' : 'd-none' ?>" id="limpiarPlanesCaja">
+                                            <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </form>
                         </div>

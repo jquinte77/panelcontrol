@@ -99,29 +99,31 @@
                                 <?php endif; ?>
                             </div>
                         </div>
-                        <div class="mb-2">
-                            <label class="form-label" for="medio_pago">Medio de pago</label>
-                            <select class="form-select form-select-sm<?= isset($errores['medio_pago']) ? ' is-invalid' : '' ?>" id="medio_pago" name="medio_pago" required>
-                                <?php foreach (cobro_medios_pago() as $codigo => $etiqueta): ?>
-                                    <option value="<?= e($codigo) ?>" <?= $constancia['medio_pago'] === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                            <?php if (isset($errores['medio_pago'])): ?>
-                                <div class="invalid-feedback"><?= e($errores['medio_pago']) ?></div>
-                            <?php endif; ?>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label" for="medio_pago">Medio de pago</label>
+                                <select class="form-select form-select-sm<?= isset($errores['medio_pago']) ? ' is-invalid' : '' ?>" id="medio_pago" name="medio_pago" required>
+                                    <?php foreach (cobro_medios_pago() as $codigo => $etiqueta): ?>
+                                        <option value="<?= e($codigo) ?>" <?= $constancia['medio_pago'] === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <?php if (isset($errores['medio_pago'])): ?>
+                                    <div class="invalid-feedback"><?= e($errores['medio_pago']) ?></div>
+                                <?php endif; ?>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label" for="nota">Nota</label>
+                                <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" maxlength="255">
+                                <?php if (isset($errores['nota'])): ?>
+                                    <div class="invalid-feedback"><?= e($errores['nota']) ?></div>
+                                <?php endif; ?>
+                            </div>
                         </div>
                         <div class="mb-2">
                             <label class="form-label" for="comprobante">Constancia JPG, PNG, PDF o captura</label>
                             <input type="file" class="form-control form-control-sm<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
                             <?php if (isset($errores['comprobante'])): ?>
                                 <div class="invalid-feedback d-block"><?= e($errores['comprobante']) ?></div>
-                            <?php endif; ?>
-                        </div>
-                        <div class="mb-2">
-                            <label class="form-label" for="nota">Nota</label>
-                            <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" maxlength="255">
-                            <?php if (isset($errores['nota'])): ?>
-                                <div class="invalid-feedback"><?= e($errores['nota']) ?></div>
                             <?php endif; ?>
                         </div>
                         <div class="d-grid gap-2">

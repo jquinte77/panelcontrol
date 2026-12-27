@@ -52,21 +52,21 @@
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="id" value="<?= (int) $factura['id'] ?>">
             <div class="row g-2">
-                <div class="col-auto">
+                <div class="col-6 col-md-auto">
                     <label class="form-label" for="fecha_pago">Fecha de pago</label>
                     <input type="text" class="form-control form-control-sm campo-fecha<?= isset($errores['fecha_pago']) ? ' is-invalid' : '' ?>" id="fecha_pago" name="fecha_pago" value="<?= e(formato_fecha((string) $pago['fecha_pago'])) ?>" placeholder="dd/mm/yyyy" maxlength="10" autocomplete="off" required>
                     <?php if (isset($errores['fecha_pago'])): ?>
                         <div class="invalid-feedback"><?= e($errores['fecha_pago']) ?></div>
                     <?php endif; ?>
                 </div>
-                <div class="col-auto">
+                <div class="col-6 col-md-auto">
                     <label class="form-label" for="monto">Monto</label>
                     <input type="text" class="form-control form-control-sm campo-monto campo-decimal<?= isset($errores['monto']) ? ' is-invalid' : '' ?>" id="monto" name="monto" value="<?= e((string) $pago['monto']) ?>" inputmode="decimal" autocomplete="off" required>
                     <?php if (isset($errores['monto'])): ?>
                         <div class="invalid-feedback"><?= e($errores['monto']) ?></div>
                     <?php endif; ?>
                 </div>
-                <div class="col-auto">
+                <div class="col-6 col-md-auto">
                     <label class="form-label" for="medio_pago">Medio de pago</label>
                     <select class="form-select form-select-sm combo-medio<?= isset($errores['medio_pago']) ? ' is-invalid' : '' ?>" id="medio_pago" name="medio_pago" required>
                         <?php foreach (cobro_medios_pago() as $codigo => $etiqueta): ?>
@@ -77,7 +77,14 @@
                         <div class="invalid-feedback"><?= e($errores['medio_pago']) ?></div>
                     <?php endif; ?>
                 </div>
-                <div class="col-12 col-md-6">
+                <div class="col-6">
+                    <label class="form-label" for="nota">Nota</label>
+                    <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" value="<?= e((string) $pago['nota']) ?>" maxlength="255">
+                    <?php if (isset($errores['nota'])): ?>
+                        <div class="invalid-feedback"><?= e($errores['nota']) ?></div>
+                    <?php endif; ?>
+                </div>
+                <div class="col-12">
                     <label class="form-label" for="comprobante">Comprobante JPG, PNG o PDF</label>
                     <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" <?= $pagoExistente ? '' : 'required' ?>>
                     <?php if (isset($errores['comprobante'])): ?>
@@ -85,13 +92,6 @@
                     <?php endif; ?>
                     <?php if ($pagoExistente): ?>
                         <div class="form-text">Si no eliges otro archivo, se conserva el comprobante actual.</div>
-                    <?php endif; ?>
-                </div>
-                <div class="col-12 col-md-6">
-                    <label class="form-label" for="nota">Nota</label>
-                    <input type="text" class="form-control form-control-sm<?= isset($errores['nota']) ? ' is-invalid' : '' ?>" id="nota" name="nota" value="<?= e((string) $pago['nota']) ?>" maxlength="255">
-                    <?php if (isset($errores['nota'])): ?>
-                        <div class="invalid-feedback"><?= e($errores['nota']) ?></div>
                     <?php endif; ?>
                 </div>
             </div>

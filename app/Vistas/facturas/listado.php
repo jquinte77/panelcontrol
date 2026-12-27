@@ -87,28 +87,32 @@
                         <div class="card-body border-bottom">
                             <form class="row g-2 align-items-end formulario-listado-ajax" method="post" action="<?= e(url_app('facturas.php')) ?>" data-listado="facturas" data-carga-inicial="1" data-base="<?= e(url_app('facturas.php')) ?>">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
-                                <div class="col-auto">
-                                    <label class="form-label" for="anio">Año</label>
-                                    <select class="form-select form-select-sm filtro-anio" id="anio" name="anio">
-                                        <?php foreach ($anios as $anioOpcion): ?>
-                                            <option value="<?= (int) $anioOpcion ?>" <?= (int) $anioOpcion === (int) $anio ? 'selected' : '' ?>>
-                                                <?= (int) $anioOpcion ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
+                                <div class="col-12 col-md-auto">
+                                    <div class="d-flex gap-2 filtro-periodo">
+                                        <div class="filtro-periodo-campo">
+                                            <label class="form-label" for="anio">Año</label>
+                                            <select class="form-select form-select-sm filtro-anio" id="anio" name="anio">
+                                                <?php foreach ($anios as $anioOpcion): ?>
+                                                    <option value="<?= (int) $anioOpcion ?>" <?= (int) $anioOpcion === (int) $anio ? 'selected' : '' ?>>
+                                                        <?= (int) $anioOpcion ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="filtro-periodo-campo">
+                                            <label class="form-label" for="mes">Mes</label>
+                                            <select class="form-select form-select-sm filtro-mes" id="mes" name="mes">
+                                                <option value="0" <?= (int) $mes === 0 ? 'selected' : '' ?>>Todos</option>
+                                                <?php foreach ($meses as $mesNumero => $mesNombre): ?>
+                                                    <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>
+                                                        <?= e($mesNombre) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="col-auto">
-                                    <label class="form-label" for="mes">Mes</label>
-                                    <select class="form-select form-select-sm filtro-mes" id="mes" name="mes">
-                                        <option value="0" <?= (int) $mes === 0 ? 'selected' : '' ?>>Todos</option>
-                                        <?php foreach ($meses as $mesNumero => $mesNombre): ?>
-                                            <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>
-                                                <?= e($mesNombre) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                                <div class="col-md-5 col-lg-4">
+                                <div class="col-12 col-md">
                                     <label class="form-label" for="q">Buscar</label>
                                     <input
                                         type="search"
@@ -119,11 +123,13 @@
                                         placeholder="Buscar por serie, documento o cliente"
                                     >
                                 </div>
-                                <div class="col-auto">
-                                    <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Filtrar</button>
-                                </div>
-                                <div class="col-auto<?= ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')) ? '' : ' d-none' ?>" id="limpiarFacturasCaja">
-                                    <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                <div class="col-12 col-md-auto">
+                                    <div class="d-flex gap-2 filtro-acciones">
+                                        <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Filtrar</button>
+                                        <div class="<?= ($busqueda !== '' || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')) ? '' : 'd-none' ?>" id="limpiarFacturasCaja">
+                                            <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
+                                        </div>
+                                    </div>
                                 </div>
                             </form>
                         </div>

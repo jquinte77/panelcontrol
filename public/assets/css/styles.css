@@ -271,6 +271,19 @@
     width: 8.1rem;
 }
 
+.filtro-periodo,
+.filtro-acciones {
+    align-items: flex-end;
+}
+
+.filtro-periodo-campo {
+    min-width: 0;
+}
+
+.filtro-acciones .btn {
+    white-space: nowrap;
+}
+
 .formulario-plan .combo-cliente {
     width: 100%;
     max-width: 28rem;
@@ -784,13 +797,24 @@ body.espera-activa {
 }
 
 @media (max-width: 767.98px) {
-    .formulario-plan .row > [class*="col-"],
-    .formulario-cliente .row > [class*="col-"],
-    .formulario-pago-factura .row > [class*="col-"],
-    .card-body form.row > [class*="col-"] {
+    .formulario-cliente .row > [class*="col-"] {
         flex: 0 0 100%;
         width: 100%;
         max-width: 100%;
+    }
+
+    .formulario-listado-ajax.row > .col-12 {
+        flex: 0 0 100%;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    .formulario-listado-ajax .filtro-periodo {
+        width: 100%;
+    }
+
+    .formulario-listado-ajax .filtro-periodo-campo {
+        flex: 1 1 0;
     }
 
     .filtro-anio,
@@ -814,17 +838,14 @@ body.espera-activa {
     .formulario-pago-factura .combo-medio,
     .formulario-pago-factura .campo-comprobante,
     .formulario-pago-factura .combo-factura,
+    .formulario-cobro-pago .campo-fecha,
+    .formulario-cobro-pago .campo-monto,
+    .formulario-cobro-pago .form-select,
+    .formulario-cobro-pago .campo-comprobante,
     .campo-fecha {
         width: 100%;
         max-width: none;
         caret-color: transparent;
-    }
-
-    .formulario-pago-factura.formulario-pago-nuevo .row > .grupo-fecha-pago,
-    .formulario-pago-factura.formulario-pago-nuevo .row > .grupo-monto-pago {
-        flex: 0 0 calc(50% - 0.25rem);
-        width: calc(50% - 0.25rem);
-        max-width: calc(50% - 0.25rem);
     }
 
     .formulario-subir-facturas .d-flex.align-items-center {
