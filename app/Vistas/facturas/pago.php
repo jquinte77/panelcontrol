@@ -1,8 +1,14 @@
+<?php
+$pagos = $pagos ?? [];
+$saldo = (float) ($saldo ?? $factura['total']);
+$montoPagado = (float) ($montoPagado ?? 0);
+$mostrarFormulario = $pagoExistente !== null || $saldo > 0;
+?>
 <div class="card card-primary card-outline">
     <div class="card-header">
-        <h3 class="card-title"><?= $pagoExistente ? 'Actualizar pago' : 'Registrar pago' ?></h3>
+        <h3 class="card-title"><?= $pagoExistente ? 'Actualizar pago' : ($saldo > 0 ? 'Registrar pago' : 'Pagos de la factura') ?></h3>
         <div class="card-tools">
-            <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
+            <a href="<?= e(url_app('factura_ver.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
         </div>
     </div>
     <div class="card-body">
@@ -17,10 +23,14 @@
             <dd class="col-sm-9"><?= e((string) $factura['cliente_razon_social']) ?></dd>
             <dt class="col-sm-3">Total</dt>
             <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($factura['total'])) ?></dd>
+            <dt class="col-sm-3">Pagado</dt>
+            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($montoPagado)) ?></dd>
+            <dt class="col-sm-3">Saldo</dt>
+            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($saldo)) ?></dd>
         </dl>
 
         <?php $pagosSinFactura = $pagosSinFactura ?? []; ?>
-        <?php if (!$pagoExistente && $pagosSinFactura !== []): ?>
+        <?php if (!$pagoExistente && $saldo > 0 && $pagosSinFactura !== []): ?>
             <form method="post" action="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="formulario-pago-factura mb-3" id="formularioRelacionarPagoFactura">
                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                 <input type="hidden" name="id" value="<?= (int) $factura['id'] ?>">
@@ -48,9 +58,13 @@
             </form>
         <?php endif; ?>
 
-        <form method="post" action="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" enctype="multipart/form-data" class="formulario-pago-factura" id="formularioPagoFactura" novalidate>
+        <?php if ($mostrarFormulario): ?>
+        <form method="post" action="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'] . ($pagoExistente ? '&pago_id=' . (int) $pagoExistente['id'] : ''))) ?>" enctype="multipart/form-data" class="formulario-pago-factura" id="formularioPagoFactura" novalidate>
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <input type="hidden" name="id" value="<?= (int) $factura['id'] ?>">
+            <?php if ($pagoExistente): ?>
+                <input type="hidden" name="pago_id" value="<?= (int) $pagoExistente['id'] ?>">
+            <?php endif; ?>
             <div class="row g-2">
                 <div class="col-6 col-md-auto">
                     <label class="form-label" for="fecha_pago">Fecha de pago</label>
@@ -100,12 +114,65 @@
                     <i class="bi bi-check-lg"></i> Guardar
                 </button>
                 <?php if ($pagoExistente): ?>
-                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
+                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>">Cancelar</a>
+                    <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoExistente['id'])) ?>" target="_blank" rel="noopener">
                         <i class="bi bi-paperclip"></i> Comprobante
                     </a>
                 <?php endif; ?>
             </div>
         </form>
+        <?php elseif ($pagos !== []): ?>
+            <p class="mb-0 small text-secondary">La factura ya está pagada. Puedes revisar o actualizar cada comprobante en la lista.</p>
+        <?php endif; ?>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3 class="card-title">Pagos registrados</h3>
+        <div class="card-tools">
+            <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($pagos))) ?></span>
+        </div>
+    </div>
+    <div class="card-body table-responsive p-0">
+        <table class="table table-sm table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Fecha</th>
+                    <th>Monto</th>
+                    <th>Medio</th>
+                    <th>Comprobante</th>
+                    <th>Nota</th>
+                    <th class="text-end">Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($pagos === []): ?>
+                    <tr>
+                        <td colspan="6" class="text-center text-secondary py-2">Todavía no hay pagos registrados.</td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($pagos as $pagoFila): ?>
+                        <tr>
+                            <td><?= e(formato_fecha((string) $pagoFila['fecha_pago'])) ?></td>
+                            <td><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($pagoFila['monto'])) ?></td>
+                            <td><?= e(cobro_etiqueta_medio((string) $pagoFila['medio_pago'])) ?></td>
+                            <td>
+                                <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoFila['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
+                                    <i class="bi bi-paperclip"></i>
+                                </a>
+                            </td>
+                            <td><?= e((string) ($pagoFila['nota'] ?: '—')) ?></td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'] . '&pago_id=' . (int) $pagoFila['id'])) ?>" title="Actualizar pago">
+                                    <i class="bi bi-pencil"></i>
+                                </a>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
     </div>
 </div>
 
@@ -122,16 +189,17 @@
             · <?= e((string) $pagoExistente['archivo_original']) ?>
         </p>
         <?php if (str_ends_with(strtolower((string) $pagoExistente['archivo']), '.pdf')): ?>
-            <iframe class="comprobante-pago-pdf" src="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" title="Comprobante de pago"></iframe>
+            <iframe class="comprobante-pago-pdf" src="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoExistente['id'])) ?>" title="Comprobante de pago"></iframe>
         <?php else: ?>
-            <a href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
-                <img class="comprobante-pago-img" src="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" alt="Comprobante de pago">
+            <a href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoExistente['id'])) ?>" target="_blank" rel="noopener">
+                <img class="comprobante-pago-img" src="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoExistente['id'])) ?>" alt="Comprobante de pago">
             </a>
         <?php endif; ?>
     </div>
 </div>
 <?php endif; ?>
 
+<?php if ($mostrarFormulario): ?>
 <div class="modal fade" id="modalConfirmarPago" tabindex="-1" aria-labelledby="modalConfirmarPagoTitulo" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -161,7 +229,8 @@
         </div>
     </div>
 </div>
-<?php if (!$pagoExistente && ($pagosSinFactura ?? []) !== []): ?>
+<?php endif; ?>
+<?php if (!$pagoExistente && $saldo > 0 && ($pagosSinFactura ?? []) !== []): ?>
 <div class="modal fade" id="modalConfirmarRelacionFactura" tabindex="-1" aria-labelledby="modalConfirmarRelacionFacturaTitulo" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -187,6 +256,7 @@
     });
 </script>
 <?php endif; ?>
+<?php if ($mostrarFormulario): ?>
 <script>
     document.getElementById('modalConfirmarPago')?.addEventListener('show.bs.modal', function () {
         const fecha = document.getElementById('fecha_pago');
@@ -200,3 +270,4 @@
         document.getElementById('confirmarArchivoPago').textContent = archivo?.files?.[0]?.name || archivoActual || 'Sin archivo';
     });
 </script>
+<?php endif; ?>

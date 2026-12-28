@@ -28,15 +28,38 @@ function iniciarPegarComprobante() {
   vista.hidden = true;
 
   const imagen = document.createElement('img');
-  imagen.alt = 'Captura pegada';
+  imagen.alt = 'Archivo adjunto';
   vista.appendChild(imagen);
+
+  const filaAdjunto = document.createElement('div');
+  filaAdjunto.className = 'fila-adjunto-comprobante';
 
   const aviso = document.createElement('div');
   aviso.className = 'form-text';
-  vista.appendChild(aviso);
+  filaAdjunto.appendChild(aviso);
+
+  const botonEliminar = document.createElement('button');
+  botonEliminar.type = 'button';
+  botonEliminar.className = 'btn btn-outline-danger btn-sm';
+  botonEliminar.textContent = 'Eliminar';
+  botonEliminar.title = 'Quitar archivo adjunto';
+  filaAdjunto.appendChild(botonEliminar);
+
+  vista.appendChild(filaAdjunto);
 
   input.insertAdjacentElement('afterend', vista);
   input.insertAdjacentElement('afterend', barra);
+
+  const limpiarVista = () => {
+    if (imagen.src) {
+      URL.revokeObjectURL(imagen.src);
+    }
+    imagen.removeAttribute('src');
+    imagen.hidden = true;
+    aviso.textContent = '';
+    vista.hidden = true;
+    ayuda.textContent = 'También puedes usar Ctrl+V';
+  };
 
   const mostrar = (archivo) => {
     if (imagen.src) {
@@ -44,11 +67,24 @@ function iniciarPegarComprobante() {
     }
     imagen.removeAttribute('width');
     imagen.removeAttribute('height');
-    imagen.src = URL.createObjectURL(archivo);
-    aviso.textContent = 'Captura pegada. Ya puedes enviarla.';
+    if (archivo.type.startsWith('image/')) {
+      imagen.src = URL.createObjectURL(archivo);
+      imagen.hidden = false;
+    } else {
+      imagen.removeAttribute('src');
+      imagen.hidden = true;
+    }
+    const nombre = archivo.name || 'archivo';
+    aviso.textContent = 'Archivo adjunto: ' + nombre;
     vista.hidden = false;
-    ayuda.textContent = 'Captura lista. Puedes pegar otra.';
+    ayuda.textContent = 'Puedes quitarlo o adjuntar otro.';
     input.classList.remove('is-invalid');
+  };
+
+  const quitarAdjunto = () => {
+    input.value = '';
+    limpiarVista();
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   };
 
   const avisar = (texto) => {
@@ -141,14 +177,14 @@ function iniciarPegarComprobante() {
   }
 
   boton.addEventListener('click', pegarDesdeBoton);
+  botonEliminar.addEventListener('click', quitarAdjunto);
   input.addEventListener('change', () => {
     const archivo = input.files && input.files[0];
-    if (archivo && archivo.type.startsWith('image/')) {
+    if (archivo) {
       mostrar(archivo);
       return;
     }
-    vista.hidden = true;
-    ayuda.textContent = 'También puedes usar Ctrl+V';
+    limpiarVista();
   });
 }
 

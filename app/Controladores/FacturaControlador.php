@@ -148,21 +148,23 @@ final class FacturaControlador
             redirect('facturas.php');
         }
 
-        $pago = factura_pago_por_factura($id);
+        $pagos = factura_pagos_por_factura($id);
+        $montoPagado = factura_pago_monto_pagado($id);
+        $saldo = factura_pago_saldo($factura);
         $errores = [];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['accion'] ?? '') === 'relacionar') {
             if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
                 $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
-            } elseif ($pago !== null) {
-                $errores['formulario'] = 'Esta factura ya tiene un pago relacionado.';
+            } elseif ($saldo <= 0) {
+                $errores['formulario'] = 'Esta factura ya está pagada.';
             } else {
                 $pagoId = (int) ($_POST['pago_id'] ?? 0);
                 $pagoSuelto = $pagoId > 0 ? factura_pago_por_id($pagoId) : null;
                 if ($pagoSuelto === null || !empty($pagoSuelto['factura_id'])) {
                     $errores['pago_id'] = 'Selecciona un pago pendiente de factura.';
-                } elseif ((float) $pagoSuelto['monto'] > (float) $factura['total'] + 0.009) {
-                    $errores['pago_id'] = 'El monto del pago supera el total de la factura.';
+                } elseif ((float) $pagoSuelto['monto'] - $saldo > 0.009) {
+                    $errores['pago_id'] = 'El monto del pago supera el saldo de la factura.';
                 } else {
                     try {
                         factura_pago_relacionar($pagoId, $id);
@@ -180,8 +182,10 @@ final class FacturaControlador
             'usuario' => $usuario,
             'factura' => $factura,
             'items' => factura_items($id),
-            'pago' => $pago,
-            'pagosSinFactura' => $pago === null ? factura_pagos_sin_factura() : [],
+            'pagos' => $pagos,
+            'montoPagado' => $montoPagado,
+            'saldo' => $saldo,
+            'pagosSinFactura' => $saldo > 0 ? factura_pagos_sin_factura_hasta($saldo) : [],
             'errores' => $errores,
             'tituloPagina' => (string) $factura['serie_numero'],
             'subtituloPagina' => factura_tipo_nombre((string) $factura['tipo_documento']) . ' emitida a ' . $factura['cliente_razon_social'],
@@ -408,10 +412,10 @@ final class FacturaControlador
 
                 if ($factura === null || factura_normalizar_ruc((string) $factura['emisor_ruc']) !== factura_ruc_emisor()) {
                     $errores['factura_id'] = 'Selecciona una factura.';
-                } elseif (factura_pago_por_factura($facturaId) !== null) {
-                    $errores['factura_id'] = 'Esa factura ya tiene un pago relacionado.';
-                } elseif ((float) $pago['monto'] > (float) $factura['total'] + 0.009) {
-                    $errores['factura_id'] = 'El monto del pago supera el total de la factura.';
+                } elseif (factura_pago_saldo($factura) <= 0) {
+                    $errores['factura_id'] = 'Esa factura ya está pagada.';
+                } elseif ((float) $pago['monto'] - factura_pago_saldo($factura) > 0.009) {
+                    $errores['factura_id'] = 'El monto del pago supera el saldo de la factura.';
                 } else {
                     try {
                         factura_pago_relacionar($id, $facturaId);
@@ -452,11 +456,22 @@ final class FacturaControlador
             redirect('facturas.php');
         }
 
-        $pagoExistente = factura_pago_por_factura($id);
+        $pagos = factura_pagos_por_factura($id);
+        $saldo = factura_pago_saldo($factura);
+        $pagoEditarId = (int) ($_GET['pago_id'] ?? $_POST['pago_id'] ?? 0);
+        $pagoExistente = null;
+        if ($pagoEditarId > 0 && (string) ($_POST['accion'] ?? '') !== 'relacionar') {
+            $pagoExistente = factura_pago_por_id($pagoEditarId);
+            if ($pagoExistente === null || (int) ($pagoExistente['factura_id'] ?? 0) !== $id) {
+                flash('warning', 'Ese pago no pertenece a esta factura.');
+                redirect('factura_pago.php?id=' . $id);
+            }
+        }
+
         $errores = [];
         $pago = [
             'fecha_pago' => (string) ($pagoExistente['fecha_pago'] ?? date('Y-m-d')),
-            'monto' => number_format((float) ($pagoExistente['monto'] ?? $factura['total']), 2, '.', ''),
+            'monto' => number_format((float) ($pagoExistente['monto'] ?? $saldo), 2, '.', ''),
             'medio_pago' => (string) ($pagoExistente['medio_pago'] ?? 'transferencia'),
             'nota' => (string) ($pagoExistente['nota'] ?? ''),
         ];
@@ -464,15 +479,15 @@ final class FacturaControlador
         if ($_SERVER['REQUEST_METHOD'] === 'POST' && (string) ($_POST['accion'] ?? '') === 'relacionar') {
             if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
                 $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
-            } elseif ($pagoExistente !== null) {
-                $errores['formulario'] = 'Esta factura ya tiene un pago relacionado.';
+            } elseif ($saldo <= 0) {
+                $errores['formulario'] = 'Esta factura ya está pagada.';
             } else {
                 $pagoId = (int) ($_POST['pago_id'] ?? 0);
                 $pagoSuelto = $pagoId > 0 ? factura_pago_por_id($pagoId) : null;
                 if ($pagoSuelto === null || !empty($pagoSuelto['factura_id'])) {
                     $errores['pago_id'] = 'Selecciona un pago pendiente de factura.';
-                } elseif ((float) $pagoSuelto['monto'] > (float) $factura['total'] + 0.009) {
-                    $errores['pago_id'] = 'El monto del pago supera el total de la factura.';
+                } elseif ((float) $pagoSuelto['monto'] - $saldo > 0.009) {
+                    $errores['pago_id'] = 'El monto del pago supera el saldo de la factura.';
                 } else {
                     try {
                         factura_pago_relacionar($pagoId, $id);
@@ -493,15 +508,31 @@ final class FacturaControlador
 
             if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
                 $errores['formulario'] = 'La sesión del formulario expiró. Inténtalo de nuevo.';
+            } elseif ($pagoExistente === null && $saldo <= 0) {
+                $errores['formulario'] = 'Esta factura ya está pagada.';
             } else {
                 $pago = factura_pago_desde_post();
                 $archivo = $_FILES['comprobante'] ?? null;
-                $errores = factura_pago_validar($pago, $factura, is_array($archivo) ? $archivo : null, $pagoExistente === null);
+                $errores = factura_pago_validar(
+                    $pago,
+                    $factura,
+                    is_array($archivo) ? $archivo : null,
+                    $pagoExistente === null,
+                    $pagoExistente !== null ? (int) $pagoExistente['id'] : null
+                );
 
                 if ($errores === []) {
                     try {
-                        factura_pago_guardar($factura, $pago, is_array($archivo) ? $archivo : null);
-                        flash('success', 'Pago y comprobante registrados.');
+                        if ($pagoExistente !== null) {
+                            factura_pago_actualizar($pagoExistente, $pago, is_array($archivo) ? $archivo : null);
+                            flash('success', 'Pago y comprobante actualizados.');
+                        } else {
+                            if (!is_array($archivo)) {
+                                throw new RuntimeException('Falta el comprobante de pago.');
+                            }
+                            factura_pago_guardar($factura, $pago, $archivo);
+                            flash('success', 'Pago y comprobante registrados.');
+                        }
                         redirect('factura_pago.php?id=' . $id);
                     } catch (Throwable $e) {
                         error_log('Error al guardar comprobante de pago: ' . $e->getMessage());
@@ -511,15 +542,21 @@ final class FacturaControlador
             }
         }
 
+        $saldo = factura_pago_saldo($factura);
+        $pagos = factura_pagos_por_factura($id);
+
         vista_panel('facturas/pago', [
             'usuario' => $usuario,
             'factura' => $factura,
             'pago' => $pago,
+            'pagos' => $pagos,
+            'saldo' => $saldo,
+            'montoPagado' => factura_pago_monto_pagado($id),
             'pagoExistente' => $pagoExistente,
-            'pagosSinFactura' => $pagoExistente === null ? factura_pagos_sin_factura() : [],
+            'pagosSinFactura' => $pagoExistente === null && $saldo > 0 ? factura_pagos_sin_factura_hasta($saldo) : [],
             'errores' => $errores,
             'tituloPagina' => 'Pago de ' . $factura['serie_numero'],
-            'subtituloPagina' => 'Registra el comprobante JPG, PNG o PDF enviado por el cliente',
+            'subtituloPagina' => 'Registra uno o varios comprobantes JPG, PNG o PDF enviados por el cliente',
             'menuUrlActiva' => 'facturas.php',
         ]);
     }
@@ -529,7 +566,13 @@ final class FacturaControlador
         requerir_login();
         $pagoId = (int) ($_GET['pago_id'] ?? 0);
         $id = (int) ($_GET['id'] ?? 0);
-        $pago = $pagoId > 0 ? factura_pago_por_id($pagoId) : ($id > 0 ? factura_pago_por_factura($id) : null);
+        $pago = null;
+        if ($pagoId > 0) {
+            $pago = factura_pago_por_id($pagoId);
+        } elseif ($id > 0) {
+            $pagosFactura = factura_pagos_por_factura($id);
+            $pago = count($pagosFactura) === 1 ? $pagosFactura[0] : null;
+        }
         $ruta = $pago !== null ? factura_pago_ruta_archivo($pago) : null;
 
         if ($ruta === null) {
@@ -580,7 +623,9 @@ function factura_listado_json(array $facturas, array $pagosPorFactura, string $b
     $filas = [];
     foreach ($facturas as $factura) {
         $facturaId = (int) $factura['id'];
-        $pago = $pagosPorFactura[$facturaId] ?? null;
+        $resumen = $pagosPorFactura[$facturaId] ?? ['cantidad' => 0, 'monto' => 0.0];
+        $montoPagado = (float) ($resumen['monto'] ?? 0);
+        $estadoPago = factura_pago_estado((float) $factura['total'], $montoPagado);
         $filas[] = [
             'id' => $facturaId,
             'fecha' => formato_fecha((string) $factura['fecha_emision']),
@@ -589,7 +634,9 @@ function factura_listado_json(array $facturas, array $pagosPorFactura, string $b
             'documento' => (string) $factura['cliente_documento'],
             'moneda' => (string) $factura['moneda'],
             'importe' => factura_importe($factura['total']),
-            'pagado' => $pago !== null,
+            'pagado' => $estadoPago === 'pagado',
+            'tiene_pagos' => (int) ($resumen['cantidad'] ?? 0) > 0,
+            'estado_pago' => $estadoPago,
         ];
     }
 

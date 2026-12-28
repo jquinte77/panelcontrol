@@ -39,11 +39,14 @@
     cuerpo.innerHTML = facturas.map(function (factura) {
       const id = String(factura.id || '');
       const detalleId = 'detalle-factura-' + id;
-      const pago = factura.pagado
+      const estadoPago = factura.estado_pago || (factura.pagado ? 'pagado' : 'pendiente');
+      const pago = estadoPago === 'pagado'
         ? '<span class="badge text-bg-success">Pagado</span>'
-        : '<span class="badge text-bg-warning">Pendiente</span>';
-      const comprobante = factura.pagado
-        ? '<a class="btn btn-outline-primary btn-sm" href="' + escaparHtml(base + 'factura_pago_archivo.php?id=' + id) + '" target="_blank" rel="noopener" title="Ver comprobante"><i class="bi bi-paperclip"></i></a>'
+        : (estadoPago === 'parcial'
+          ? '<span class="badge text-bg-info">Parcial</span>'
+          : '<span class="badge text-bg-warning">Pendiente</span>');
+      const comprobante = factura.tiene_pagos || factura.pagado
+        ? '<a class="btn btn-outline-primary btn-sm" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '" title="Ver comprobantes"><i class="bi bi-paperclip"></i></a>'
         : '';
 
       return '<tr>'
@@ -58,7 +61,7 @@
         + '<button type="button" class="btn btn-outline-primary btn-sm btn-detalle-factura" data-detalle="' + escaparHtml(detalleId) + '" data-items="' + escaparHtml(base + 'factura_items.php?id=' + id) + '" aria-expanded="false" aria-controls="' + escaparHtml(detalleId) + '" title="Ver contenido vendido"><i class="bi bi-chevron-down"></i></button> '
         + '<a class="btn btn-outline-secondary btn-sm" href="' + escaparHtml(base + 'factura_ver.php?id=' + id) + '" title="Ver"><i class="bi bi-eye"></i></a> '
         + '<a class="btn btn-outline-primary btn-sm" href="' + escaparHtml(base + 'factura_pdf_enlace.php?id=' + id) + '" title="Generar PDF y enviar enlace"><i class="bi bi-file-earmark-pdf"></i></a> '
-        + '<a class="btn btn-outline-success btn-sm" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '" title="' + (factura.pagado ? 'Ver o actualizar pago' : 'Registrar pago') + '"><i class="bi bi-cash-coin"></i></a> '
+        + '<a class="btn btn-outline-success btn-sm" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '" title="' + (estadoPago === 'pagado' ? 'Ver pagos' : 'Registrar pago') + '"><i class="bi bi-cash-coin"></i></a> '
         + comprobante
         + '</td></tr>';
     }).join('');

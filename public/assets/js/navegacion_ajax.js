@@ -62,6 +62,9 @@
     if (typeof iniciarCampoDecimal === 'function') {
       iniciarCampoDecimal();
     }
+    if (typeof iniciarCampoCorreo === 'function') {
+      iniciarCampoCorreo();
+    }
     if (typeof iniciarPegarComprobante === 'function') {
       iniciarPegarComprobante();
     }

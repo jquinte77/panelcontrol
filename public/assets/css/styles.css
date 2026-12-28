@@ -445,6 +445,22 @@
     border-radius: 0.25rem;
 }
 
+.vista-pegar-comprobante img[hidden] {
+    display: none;
+}
+
+.fila-adjunto-comprobante {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-top: 0.35rem;
+}
+
+.fila-adjunto-comprobante .form-text {
+    margin: 0;
+}
+
 .formulario-constancia,
 .formulario-pago-factura,
 form:has(input[name="comprobante"]) {

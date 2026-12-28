@@ -52,6 +52,7 @@
                                 · <?= e(formato_fecha((string) $factura['fecha_emision'])) ?>
                                 · <?= e((string) $factura['cliente_razon_social']) ?>
                                 · <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($factura['total'])) ?>
+                                · saldo <?= e(factura_importe(max(0, (float) $factura['total'] - (float) ($factura['monto_pagado'] ?? 0)))) ?>
                             </option>
                         <?php endforeach; ?>
                     </select>
@@ -59,7 +60,7 @@
                         <div class="invalid-feedback d-block"><?= e($errores['factura_id']) ?></div>
                     <?php endif; ?>
                     <?php if ($facturas === []): ?>
-                        <div class="form-text">No hay facturas pendientes de pago. Carga el ZIP y vuelve a esta pantalla.</div>
+                        <div class="form-text">No hay facturas con saldo pendiente. Carga el ZIP y vuelve a esta pantalla.</div>
                     <?php endif; ?>
                 </div>
                 <div class="col-auto">

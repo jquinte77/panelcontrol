@@ -5,7 +5,7 @@
                                 <a href="<?= e(url_app('factura_pdf_enlace.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-primary btn-sm">
                                     PDF
                                 </a>
-                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="<?= !empty($pago) ? 'Ver pago' : 'Registrar pago' ?>">
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="<?= ($saldo ?? 0) > 0 ? 'Registrar pago' : 'Ver pagos' ?>">
                                     Pago
                                 </a>
                                 <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
@@ -67,17 +67,69 @@
                         </div>
                     </div>
 
+                    <?php
+                    $pagos = $pagos ?? [];
+                    $pagosSinFactura = $pagosSinFactura ?? [];
+                    $errores = $errores ?? [];
+                    $montoPagado = (float) ($montoPagado ?? 0);
+                    $saldo = (float) ($saldo ?? $factura['total']);
+                    $estadoPago = factura_pago_estado((float) $factura['total'], $montoPagado);
+                    ?>
                     <div class="card">
                         <div class="card-header">
-                            <h3 class="card-title">Pago del cliente</h3>
+                            <h3 class="card-title">Pagos del cliente</h3>
+                            <div class="card-tools">
+                                <span class="cantidad-registros"><?= e(texto_cantidad_registros(count($pagos))) ?></span>
+                            </div>
                         </div>
                         <div class="card-body">
-                            <?php if (empty($pago)): ?>
-                                <?php $pagosSinFactura = $pagosSinFactura ?? []; $errores = $errores ?? []; ?>
-                                <?php if (isset($errores['formulario'])): ?>
-                                    <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
+                            <?php if (isset($errores['formulario'])): ?>
+                                <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
+                            <?php endif; ?>
+                            <p class="mb-2 small">
+                                <?php if ($estadoPago === 'pagado'): ?>
+                                    <span class="badge text-bg-success">Pagado</span>
+                                <?php elseif ($estadoPago === 'parcial'): ?>
+                                    <span class="badge text-bg-info">Parcial</span>
+                                <?php else: ?>
+                                    <span class="badge text-bg-warning">Pendiente</span>
                                 <?php endif; ?>
-                                <p class="mb-2 small text-secondary">Todavía no se registró el comprobante de pago.</p>
+                                · Pagado <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($montoPagado)) ?>
+                                · Saldo <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($saldo)) ?>
+                            </p>
+                            <?php if ($pagos === []): ?>
+                                <p class="mb-2 small text-secondary">Todavía no se registró un comprobante de pago.</p>
+                            <?php else: ?>
+                                <div class="table-responsive mb-2">
+                                    <table class="table table-sm table-striped align-middle mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Fecha</th>
+                                                <th>Monto</th>
+                                                <th>Medio</th>
+                                                <th>Comprobante</th>
+                                                <th>Nota</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <?php foreach ($pagos as $pagoFila): ?>
+                                                <tr>
+                                                    <td><?= e(formato_fecha((string) $pagoFila['fecha_pago'])) ?></td>
+                                                    <td><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($pagoFila['monto'])) ?></td>
+                                                    <td><?= e(cobro_etiqueta_medio((string) $pagoFila['medio_pago'])) ?></td>
+                                                    <td>
+                                                        <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoFila['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
+                                                            <i class="bi bi-paperclip"></i>
+                                                        </a>
+                                                    </td>
+                                                    <td><?= e((string) ($pagoFila['nota'] ?: '—')) ?></td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            <?php endif; ?>
+                            <?php if ($saldo > 0): ?>
                                 <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="Registrar pago">Pago</a>
                                 <?php if ($pagosSinFactura !== []): ?>
                                     <form method="post" action="<?= e(url_app('factura_ver.php?id=' . (int) $factura['id'])) ?>" class="formulario-pago-factura mt-3" id="formularioRelacionarPagoFactura">
@@ -130,15 +182,7 @@
                                     </script>
                                 <?php endif; ?>
                             <?php else: ?>
-                                <p class="mb-2 small">
-                                    <span class="badge text-bg-success">Pagado</span>
-                                    · <?= e(formato_fecha((string) $pago['fecha_pago'])) ?>
-                                    · <?= e((string) $factura['moneda']) ?> <?= e(factura_importe($pago['monto'])) ?>
-                                    · <?= e(cobro_etiqueta_medio((string) $pago['medio_pago'])) ?>
-                                </p>
-                                <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?id=' . (int) $factura['id'])) ?>" target="_blank" rel="noopener">
-                                    <i class="bi bi-paperclip"></i> Ver comprobante
-                                </a>
+                                <a href="<?= e(url_app('factura_pago.php?id=' . (int) $factura['id'])) ?>" class="btn btn-outline-success btn-sm" title="Ver pagos">Ver pagos</a>
                             <?php endif; ?>
                         </div>
                     </div>

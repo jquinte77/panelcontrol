@@ -25,7 +25,7 @@ function factura_pago_asegurar_tabla(): void
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
-            UNIQUE KEY uk_factura_pagos_factura (factura_id),
+            KEY idx_factura_pagos_factura (factura_id),
             CONSTRAINT fk_factura_pagos_factura
                 FOREIGN KEY (factura_id) REFERENCES facturas (id)
                 ON UPDATE CASCADE
@@ -39,6 +39,16 @@ function factura_pago_asegurar_tabla(): void
     $columna = db()->query("SHOW COLUMNS FROM factura_pagos LIKE 'factura_id'")->fetch();
     if ($columna && strtoupper((string) ($columna['Null'] ?? '')) !== 'YES') {
         db()->exec('ALTER TABLE factura_pagos MODIFY factura_id INT UNSIGNED NULL');
+    }
+
+    $indice = db()->query("SHOW INDEX FROM factura_pagos WHERE Key_name = 'idx_factura_pagos_factura'")->fetch();
+    if (!$indice) {
+        db()->exec('ALTER TABLE factura_pagos ADD INDEX idx_factura_pagos_factura (factura_id)');
+    }
+
+    $unico = db()->query("SHOW INDEX FROM factura_pagos WHERE Key_name = 'uk_factura_pagos_factura'")->fetch();
+    if ($unico) {
+        db()->exec('ALTER TABLE factura_pagos DROP INDEX uk_factura_pagos_factura');
     }
 }
 
@@ -59,12 +69,66 @@ function factura_pago_carpeta(): string
 
 function factura_pago_por_factura(int $facturaId): ?array
 {
-    factura_pago_asegurar_tabla();
-    $stmt = db()->prepare('SELECT * FROM factura_pagos WHERE factura_id = :factura_id LIMIT 1');
-    $stmt->execute(['factura_id' => $facturaId]);
-    $fila = $stmt->fetch();
+    $pagos = factura_pagos_por_factura($facturaId);
 
-    return $fila ?: null;
+    return $pagos[0] ?? null;
+}
+
+function factura_pagos_por_factura(int $facturaId): array
+{
+    factura_pago_asegurar_tabla();
+    $stmt = db()->prepare(
+        'SELECT * FROM factura_pagos
+         WHERE factura_id = :factura_id
+         ORDER BY fecha_pago ASC, id ASC'
+    );
+    $stmt->execute(['factura_id' => $facturaId]);
+
+    return $stmt->fetchAll();
+}
+
+function factura_pago_monto_pagado(int $facturaId, ?int $excluirPagoId = null): float
+{
+    factura_pago_asegurar_tabla();
+    $sql = 'SELECT COALESCE(SUM(monto), 0) FROM factura_pagos WHERE factura_id = :factura_id';
+    $params = ['factura_id' => $facturaId];
+    if ($excluirPagoId !== null && $excluirPagoId > 0) {
+        $sql .= ' AND id <> :excluir_id';
+        $params['excluir_id'] = $excluirPagoId;
+    }
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return round((float) $stmt->fetchColumn(), 2);
+}
+
+function factura_pago_saldo(array $factura, ?int $excluirPagoId = null): float
+{
+    return max(0, round((float) $factura['total'] - factura_pago_monto_pagado((int) $factura['id'], $excluirPagoId), 2));
+}
+
+function factura_pago_estado(float $total, float $pagado): string
+{
+    if ($pagado <= 0.009) {
+        return 'pendiente';
+    }
+    if ($pagado + 0.009 >= $total) {
+        return 'pagado';
+    }
+
+    return 'parcial';
+}
+
+function factura_pagos_sin_factura_hasta(float $saldo): array
+{
+    $pagos = [];
+    foreach (factura_pagos_sin_factura() as $pago) {
+        if ((float) $pago['monto'] - $saldo <= 0.009) {
+            $pagos[] = $pago;
+        }
+    }
+
+    return $pagos;
 }
 
 function factura_pago_por_id(int $id): ?array
@@ -94,11 +158,13 @@ function factura_sin_pago_listar(): array
 {
     factura_pago_asegurar_tabla();
     $stmt = db()->prepare(
-        'SELECT f.id, f.serie_numero, f.fecha_emision, f.cliente_razon_social, f.moneda, f.total
+        'SELECT f.id, f.serie_numero, f.fecha_emision, f.cliente_razon_social, f.moneda, f.total,
+                COALESCE(SUM(p.monto), 0) AS monto_pagado
          FROM facturas f
          LEFT JOIN factura_pagos p ON p.factura_id = f.id
          WHERE f.emisor_ruc = :emisor
-           AND p.id IS NULL
+         GROUP BY f.id, f.serie_numero, f.fecha_emision, f.cliente_razon_social, f.moneda, f.total
+         HAVING f.total > COALESCE(SUM(p.monto), 0) + 0.009
          ORDER BY f.fecha_emision DESC, f.id DESC'
     );
     $stmt->execute(['emisor' => factura_ruc_emisor()]);
@@ -125,7 +191,16 @@ function factura_pagos_de_listado(array $facturas): array
 
     $pagos = [];
     foreach ($stmt->fetchAll() as $pago) {
-        $pagos[(int) $pago['factura_id']] = $pago;
+        $facturaId = (int) $pago['factura_id'];
+        if (!isset($pagos[$facturaId])) {
+            $pagos[$facturaId] = [
+                'cantidad' => 0,
+                'monto' => 0.0,
+                'archivo' => (string) $pago['archivo'],
+            ];
+        }
+        $pagos[$facturaId]['cantidad']++;
+        $pagos[$facturaId]['monto'] = round($pagos[$facturaId]['monto'] + (float) $pago['monto'], 2);
     }
 
     return $pagos;
@@ -146,7 +221,7 @@ function factura_pago_desde_post(): array
     ];
 }
 
-function factura_pago_validar(array $datos, ?array $factura, ?array $archivo, bool $archivoObligatorio): array
+function factura_pago_validar(array $datos, ?array $factura, ?array $archivo, bool $archivoObligatorio, ?int $pagoIdExcluir = null): array
 {
     $errores = [];
     $fecha = DateTimeImmutable::createFromFormat('Y-m-d', $datos['fecha_pago']);
@@ -156,8 +231,11 @@ function factura_pago_validar(array $datos, ?array $factura, ?array $archivo, bo
 
     if ($datos['monto'] === '' || !is_numeric($datos['monto']) || (float) $datos['monto'] <= 0) {
         $errores['monto'] = 'El monto debe ser mayor que cero.';
-    } elseif ($factura !== null && (float) $datos['monto'] > (float) $factura['total'] + 0.009) {
-        $errores['monto'] = 'El monto no puede superar el total de la factura.';
+    } elseif ($factura !== null) {
+        $saldo = factura_pago_saldo($factura, $pagoIdExcluir);
+        if ((float) $datos['monto'] - $saldo > 0.009) {
+            $errores['monto'] = 'El monto no puede superar el saldo de ' . factura_monto($saldo, (string) $factura['moneda']) . '.';
+        }
     }
 
     if (!isset(cobro_medios_pago()[$datos['medio_pago']])) {
@@ -224,16 +302,47 @@ function factura_pago_extension(string $mime): string
     };
 }
 
-function factura_pago_guardar(array $factura, array $datos, ?array $archivo): void
+function factura_pago_guardar(array $factura, array $datos, array $archivo): int
 {
     factura_pago_asegurar_tabla();
-    $existente = factura_pago_por_factura((int) $factura['id']);
-    $nombreArchivo = (string) ($existente['archivo'] ?? '');
-    $nombreOriginal = (string) ($existente['archivo_original'] ?? '');
+    $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $factura['id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
+
+    $stmt = db()->prepare(
+        'INSERT INTO factura_pagos
+            (factura_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original)
+         VALUES
+            (:factura_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original)'
+    );
+    try {
+        $stmt->execute([
+            'factura_id' => (int) $factura['id'],
+            'fecha_pago' => $datos['fecha_pago'],
+            'monto' => number_format((float) $datos['monto'], 2, '.', ''),
+            'medio_pago' => $datos['medio_pago'],
+            'nota' => $datos['nota'] !== '' ? $datos['nota'] : null,
+            'archivo' => $guardado['archivo'],
+            'archivo_original' => $guardado['archivo_original'],
+        ]);
+    } catch (Throwable $e) {
+        $ruta = factura_pago_carpeta() . '/' . $guardado['archivo'];
+        if (is_file($ruta)) {
+            unlink($ruta);
+        }
+        throw $e;
+    }
+
+    return (int) db()->lastInsertId();
+}
+
+function factura_pago_actualizar(array $pago, array $datos, ?array $archivo): void
+{
+    factura_pago_asegurar_tabla();
+    $nombreArchivo = (string) ($pago['archivo'] ?? '');
+    $nombreOriginal = (string) ($pago['archivo_original'] ?? '');
     $archivoAnterior = $nombreArchivo;
 
     if (is_array($archivo) && (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $factura['id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
+        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $pago['factura_id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
         $nombreArchivo = $guardado['archivo'];
         $nombreOriginal = $guardado['archivo_original'];
     }
@@ -242,28 +351,20 @@ function factura_pago_guardar(array $factura, array $datos, ?array $archivo): vo
         throw new RuntimeException('Falta el comprobante de pago.');
     }
 
-    if ($existente === null) {
-        $stmt = db()->prepare(
-            'INSERT INTO factura_pagos
-                (factura_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original)
-             VALUES
-                (:factura_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original)'
-        );
-    } else {
-        $stmt = db()->prepare(
-            'UPDATE factura_pagos
-             SET fecha_pago = :fecha_pago,
-                 monto = :monto,
-                 medio_pago = :medio_pago,
-                 nota = :nota,
-                 archivo = :archivo,
-                 archivo_original = :archivo_original
-             WHERE factura_id = :factura_id'
-        );
-    }
-
+    $stmt = db()->prepare(
+        'UPDATE factura_pagos
+         SET fecha_pago = :fecha_pago,
+             monto = :monto,
+             medio_pago = :medio_pago,
+             nota = :nota,
+             archivo = :archivo,
+             archivo_original = :archivo_original
+         WHERE id = :id
+           AND factura_id = :factura_id'
+    );
     $stmt->execute([
-        'factura_id' => (int) $factura['id'],
+        'id' => (int) $pago['id'],
+        'factura_id' => (int) $pago['factura_id'],
         'fecha_pago' => $datos['fecha_pago'],
         'monto' => number_format((float) $datos['monto'], 2, '.', ''),
         'medio_pago' => $datos['medio_pago'],
@@ -290,7 +391,7 @@ function factura_pago_guardar_comprobante(array $archivo, string $prefijo, int $
     $tmp = (string) $archivo['tmp_name'];
     $finfo = new finfo(FILEINFO_MIME_TYPE);
     $mime = (string) $finfo->file($tmp);
-    $sello = date('YmdHis');
+    $sello = date('YmdHis') . str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT);
     $nombreOriginal = basename((string) ($archivo['name'] ?? ($prefijo . '_' . $sello)));
     $carpeta = factura_pago_carpeta();
 
