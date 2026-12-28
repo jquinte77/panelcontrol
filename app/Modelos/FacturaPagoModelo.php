@@ -342,7 +342,8 @@ function factura_pago_actualizar(array $pago, array $datos, ?array $archivo): vo
     $archivoAnterior = $nombreArchivo;
 
     if (is_array($archivo) && (int) ($archivo['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-        $guardado = factura_pago_guardar_comprobante($archivo, 'factura_' . (int) $pago['factura_id'], FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
+        $prefijo = !empty($pago['factura_id']) ? 'factura_' . (int) $pago['factura_id'] : 'pago_0';
+        $guardado = factura_pago_guardar_comprobante($archivo, $prefijo, FACTURA_PAGO_IMAGEN_MAX_LADO, FACTURA_PAGO_JPEG_CALIDAD, true);
         $nombreArchivo = $guardado['archivo'];
         $nombreOriginal = $guardado['archivo_original'];
     }
@@ -359,12 +360,10 @@ function factura_pago_actualizar(array $pago, array $datos, ?array $archivo): vo
              nota = :nota,
              archivo = :archivo,
              archivo_original = :archivo_original
-         WHERE id = :id
-           AND factura_id = :factura_id'
+         WHERE id = :id'
     );
     $stmt->execute([
         'id' => (int) $pago['id'],
-        'factura_id' => (int) $pago['factura_id'],
         'fecha_pago' => $datos['fecha_pago'],
         'monto' => number_format((float) $datos['monto'], 2, '.', ''),
         'medio_pago' => $datos['medio_pago'],
@@ -609,6 +608,27 @@ function factura_pago_relacionar(int $pagoId, int $facturaId): void
 
     if ($stmt->rowCount() !== 1) {
         throw new RuntimeException('No se pudo relacionar el pago con la factura.');
+    }
+}
+
+function factura_pago_eliminar(int $id): void
+{
+    factura_pago_asegurar_tabla();
+    $pago = factura_pago_por_id($id);
+    if ($pago === null) {
+        throw new RuntimeException('El pago no existe.');
+    }
+
+    $stmt = db()->prepare('DELETE FROM factura_pagos WHERE id = :id');
+    $stmt->execute(['id' => $id]);
+
+    if ($stmt->rowCount() !== 1) {
+        throw new RuntimeException('No se pudo eliminar el pago.');
+    }
+
+    $ruta = factura_pago_ruta_archivo($pago);
+    if ($ruta !== null && is_file($ruta)) {
+        unlink($ruta);
     }
 }
 

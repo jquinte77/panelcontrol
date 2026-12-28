@@ -80,6 +80,7 @@ $mapa = [
     'factura_pagos.php' => [FacturaControlador::class, 'pagos'],
     'factura_pago_nuevo.php' => [FacturaControlador::class, 'pagoNuevo'],
     'factura_pago_pendiente.php' => [FacturaControlador::class, 'pagoPendiente'],
+    'factura_pago_eliminar.php' => [FacturaControlador::class, 'pagoEliminar'],
     'factura_pago_archivo.php' => [FacturaControlador::class, 'pagoArchivo'],
     'pagos.php' => [CobroControlador::class, 'listado'],
     'cobro_ver.php' => [CobroControlador::class, 'ver'],

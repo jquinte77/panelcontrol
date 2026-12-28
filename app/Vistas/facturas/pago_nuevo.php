@@ -1,6 +1,6 @@
 <div class="card card-primary card-outline">
     <div class="card-header">
-        <h3 class="card-title">Registrar pago</h3>
+        <h3 class="card-title"><?= !empty($pagoExistente) ? 'Editar pago' : 'Registrar pago' ?></h3>
         <div class="card-tools">
             <a href="<?= e(url_app('factura_pagos.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
         </div>
@@ -10,10 +10,13 @@
             <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
         <?php endif; ?>
 
-        <p class="mb-2 small text-secondary">Guarda el comprobante ahora. La factura se relaciona después.</p>
+        <p class="mb-2 small text-secondary"><?= !empty($pagoExistente) ? 'Actualiza los datos del pago. La factura se relaciona después.' : 'Guarda el comprobante ahora. La factura se relaciona después.' ?></p>
 
-        <form method="post" action="<?= e(url_app('factura_pago_nuevo.php')) ?>" enctype="multipart/form-data" class="formulario-pago-factura formulario-pago-nuevo formulario-espera" id="formularioPagoFactura" novalidate>
+        <form method="post" action="<?= e(url_app(!empty($pagoExistente) ? 'factura_pago_nuevo.php?id=' . (int) $pagoExistente['id'] : 'factura_pago_nuevo.php')) ?>" enctype="multipart/form-data" class="formulario-pago-factura formulario-pago-nuevo formulario-espera" id="formularioPagoFactura" novalidate>
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+            <?php if (!empty($pagoExistente)): ?>
+                <input type="hidden" name="id" value="<?= (int) $pagoExistente['id'] ?>">
+            <?php endif; ?>
             <div class="row g-2">
                 <div class="col-6 col-md-auto grupo-fecha-pago">
                     <label class="form-label" for="fecha_pago">Fecha de pago</label>
@@ -49,9 +52,12 @@
                 </div>
                 <div class="col-12">
                     <label class="form-label" for="comprobante">Comprobante JPG, PNG o PDF</label>
-                    <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" required>
+                    <input type="file" class="form-control form-control-sm campo-comprobante<?= isset($errores['comprobante']) ? ' is-invalid' : '' ?>" id="comprobante" name="comprobante" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf" <?= !empty($pagoExistente) ? '' : 'required' ?>>
                     <?php if (isset($errores['comprobante'])): ?>
                         <div class="invalid-feedback d-block"><?= e($errores['comprobante']) ?></div>
+                    <?php endif; ?>
+                    <?php if (!empty($pagoExistente)): ?>
+                        <div class="form-text">Si no eliges otro archivo, se conserva el comprobante actual: <?= e((string) $pagoExistente['archivo_original']) ?></div>
                     <?php endif; ?>
                 </div>
             </div>
@@ -72,7 +78,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
             <div class="modal-body">
-                <p class="mb-2">¿Confirmas el registro del pago? La factura se podrá relacionar después.</p>
+                <p class="mb-2"><?= !empty($pagoExistente) ? '¿Confirmas la actualización del pago?' : '¿Confirmas el registro del pago? La factura se podrá relacionar después.' ?></p>
                 <dl class="row mb-0 small">
                     <dt class="col-4">Fecha</dt>
                     <dd class="col-8" id="confirmarFechaPago">—</dd>
@@ -101,6 +107,8 @@
         const medio = document.getElementById('medio_pago');
         const archivo = document.getElementById('comprobante');
         const nota = document.getElementById('nota');
+        const archivoActual = <?= json_encode((string) ($pagoExistente['archivo_original'] ?? ''), JSON_UNESCAPED_UNICODE) ?>;
+        const archivoObligatorio = archivoActual === '';
 
         const marcar = function (campo, mensaje) {
             if (!campo) {
@@ -150,7 +158,7 @@
             const comprobante = archivo.files?.[0];
             let mensajeArchivo = '';
             if (!comprobante) {
-                mensajeArchivo = 'Adjunta el comprobante JPG, PNG o PDF que envió el cliente.';
+                mensajeArchivo = archivoObligatorio ? 'Adjunta el comprobante JPG, PNG o PDF que envió el cliente.' : '';
             } else if (!/\.(jpg|jpeg|png|pdf)$/i.test(comprobante.name)) {
                 mensajeArchivo = 'El comprobante debe ser JPG, PNG o PDF.';
             } else if (comprobante.size <= 0) {
@@ -175,7 +183,7 @@
             document.getElementById('confirmarFechaPago').textContent = fecha.value;
             document.getElementById('confirmarMontoPago').textContent = monto.value;
             document.getElementById('confirmarMedioPago').textContent = medio.selectedOptions?.[0]?.textContent || '—';
-            document.getElementById('confirmarArchivoPago').textContent = archivo.files?.[0]?.name || 'Sin archivo';
+            document.getElementById('confirmarArchivoPago').textContent = archivo.files?.[0]?.name || archivoActual || 'Sin archivo';
             bootstrap.Modal.getOrCreateInstance(modal).show();
         });
 

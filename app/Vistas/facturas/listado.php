@@ -61,13 +61,27 @@
                                                 <td class="text-end"><?= e(factura_importe($pagoSuelto['monto'])) ?></td>
                                                 <td><?= e(cobro_etiqueta_medio((string) $pagoSuelto['medio_pago'])) ?></td>
                                                 <td><?= e((string) $pagoSuelto['archivo_original']) ?></td>
-                                                <td class="text-end">
+                                                <td class="text-end text-nowrap">
                                                     <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pagoSuelto['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
                                                         <i class="bi bi-paperclip"></i>
                                                     </a>
                                                     <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago_pendiente.php?id=' . (int) $pagoSuelto['id'])) ?>" title="Relacionar factura">
                                                         Relacionar
                                                     </a>
+                                                    <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_pago_nuevo.php?id=' . (int) $pagoSuelto['id'])) ?>" title="Editar">
+                                                        <i class="bi bi-pencil"></i>
+                                                    </a>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalEliminarPago"
+                                                        data-id="<?= (int) $pagoSuelto['id'] ?>"
+                                                        data-nombre="<?= e(formato_fecha((string) $pagoSuelto['fecha_pago']) . ' · ' . factura_importe($pagoSuelto['monto']) . ' · ' . (string) $pagoSuelto['archivo_original']) ?>"
+                                                        title="Eliminar"
+                                                    >
+                                                        <i class="bi bi-trash"></i>
+                                                    </button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -76,6 +90,36 @@
                             </table>
                         </div>
                     </div>
+
+                    <div class="modal fade" id="modalEliminarPago" tabindex="-1" aria-labelledby="modalEliminarPagoTitulo" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="post" action="<?= e(url_app('factura_pago_eliminar.php')) ?>">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalEliminarPagoTitulo">Eliminar pago</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="id" id="eliminarPagoId" value="">
+                                        <input type="hidden" name="volver" value="facturas.php">
+                                        <p class="mb-0">¿Eliminar el pago <strong id="eliminarPagoNombre"></strong>? Esta acción no se puede deshacer.</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                        document.getElementById('modalEliminarPago')?.addEventListener('show.bs.modal', function (event) {
+                            const boton = event.relatedTarget;
+                            document.getElementById('eliminarPagoId').value = boton?.getAttribute('data-id') || '';
+                            document.getElementById('eliminarPagoNombre').textContent = boton?.getAttribute('data-nombre') || '';
+                        });
+                    </script>
 
                     <div class="card">
                         <div class="card-header">

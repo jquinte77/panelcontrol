@@ -340,19 +340,29 @@ final class FacturaControlador
     {
         $usuario = requerir_login();
         factura_pago_asegurar_tabla();
+        $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+        $pagoExistente = $id > 0 ? factura_pago_por_id($id) : null;
+
+        if ($id > 0 && ($pagoExistente === null || !empty($pagoExistente['factura_id']))) {
+            flash('warning', $pagoExistente === null ? 'El pago no existe.' : 'Ese pago ya está relacionado con una factura.');
+            redirect($pagoExistente !== null && !empty($pagoExistente['factura_id'])
+                ? 'factura_pago.php?id=' . (int) $pagoExistente['factura_id'] . '&pago_id=' . (int) $pagoExistente['id']
+                : 'factura_pagos.php');
+        }
+
         $errores = [];
         $pago = [
-            'fecha_pago' => date('Y-m-d'),
-            'monto' => '',
-            'medio_pago' => 'transferencia',
-            'nota' => '',
+            'fecha_pago' => (string) ($pagoExistente['fecha_pago'] ?? date('Y-m-d')),
+            'monto' => $pagoExistente !== null ? number_format((float) $pagoExistente['monto'], 2, '.', '') : '',
+            'medio_pago' => (string) ($pagoExistente['medio_pago'] ?? 'transferencia'),
+            'nota' => (string) ($pagoExistente['nota'] ?? ''),
         ];
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
                 flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
-                redirect('factura_pago_nuevo.php');
+                redirect($pagoExistente !== null ? 'factura_pago_nuevo.php?id=' . $id : 'factura_pago_nuevo.php');
             }
 
             if (!csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
@@ -360,10 +370,19 @@ final class FacturaControlador
             } else {
                 $pago = factura_pago_desde_post();
                 $archivo = $_FILES['comprobante'] ?? null;
-                $errores = factura_pago_validar($pago, null, is_array($archivo) ? $archivo : null, true);
+                $errores = factura_pago_validar($pago, null, is_array($archivo) ? $archivo : null, $pagoExistente === null);
 
                 if ($errores === []) {
                     try {
+                        if ($pagoExistente !== null) {
+                            factura_pago_actualizar($pagoExistente, $pago, is_array($archivo) ? $archivo : null);
+                            flash('success', 'Pago actualizado.');
+                            redirect('factura_pagos.php');
+                        }
+
+                        if (!is_array($archivo)) {
+                            throw new RuntimeException('Falta el comprobante de pago.');
+                        }
                         $pagoId = factura_pago_guardar_suelto($pago, $archivo);
                         flash('success', 'Pago registrado. Cuando tengas la factura, relaciónala con este pago.');
                         redirect('factura_pago_pendiente.php?id=' . $pagoId);
@@ -378,11 +397,51 @@ final class FacturaControlador
         vista_panel('facturas/pago_nuevo', [
             'usuario' => $usuario,
             'pago' => $pago,
+            'pagoExistente' => $pagoExistente,
             'errores' => $errores,
-            'tituloPagina' => 'Registrar pago',
-            'subtituloPagina' => 'Guarda el comprobante ahora y relaciona la factura después',
+            'tituloPagina' => $pagoExistente !== null ? 'Editar pago' : 'Registrar pago',
+            'subtituloPagina' => $pagoExistente !== null
+                ? 'Actualiza el pago pendiente de factura'
+                : 'Guarda el comprobante ahora y relaciona la factura después',
             'menuUrlActiva' => 'factura_pagos.php',
         ]);
+    }
+
+    public static function pagoEliminar(): void
+    {
+        requerir_login();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'No se pudo confirmar la eliminación.');
+            redirect('factura_pagos.php');
+        }
+
+        $id = (int) ($_POST['id'] ?? 0);
+        $pago = $id > 0 ? factura_pago_por_id($id) : null;
+        $volver = trim((string) ($_POST['volver'] ?? 'factura_pagos.php'));
+        if (!in_array($volver, ['factura_pagos.php', 'facturas.php'], true)) {
+            $volver = 'factura_pagos.php';
+        }
+
+        if ($pago === null) {
+            flash('warning', 'El pago ya no existe.');
+            redirect($volver);
+        }
+
+        if (!empty($pago['factura_id'])) {
+            flash('warning', 'Ese pago ya está relacionado con una factura.');
+            redirect('factura_pago.php?id=' . (int) $pago['factura_id']);
+        }
+
+        try {
+            factura_pago_eliminar($id);
+            flash('success', 'Se eliminó el pago.');
+        } catch (Throwable $e) {
+            error_log('Error al eliminar pago: ' . $e->getMessage());
+            flash('danger', 'No se pudo eliminar el pago.');
+        }
+
+        redirect($volver);
     }
 
     public static function pagoPendiente(): void
