@@ -195,6 +195,36 @@
     planes: pintarPlanes,
   };
 
+  function actualizarFiltroEstados(formulario) {
+    const boton = formulario.querySelector('.filtro-estados-boton');
+    if (!boton) {
+      return;
+    }
+
+    const marcados = Array.from(formulario.querySelectorAll('input[name="estado[]"]:checked'));
+    if (marcados.length === 0) {
+      boton.textContent = 'Todos los estados';
+      return;
+    }
+
+    boton.textContent = marcados.map(function (casilla) {
+      return (casilla.parentElement?.textContent || casilla.value).trim();
+    }).join(', ');
+  }
+
+  function iniciarFiltroEstados(formulario) {
+    if (!formulario.querySelector('.filtro-estados')) {
+      return;
+    }
+
+    actualizarFiltroEstados(formulario);
+    formulario.querySelectorAll('input[name="estado[]"]').forEach(function (casilla) {
+      casilla.addEventListener('change', function () {
+        actualizarFiltroEstados(formulario);
+      });
+    });
+  }
+
   async function enviarListado(formulario, limpiar, inicial) {
     const listado = formulario.getAttribute('data-listado') || '';
     const pintor = pintores[listado];
@@ -236,6 +266,10 @@
 
       if (limpiar) {
         formulario.reset();
+        formulario.querySelectorAll('input[name="estado[]"]').forEach(function (casilla) {
+          casilla.checked = false;
+        });
+        actualizarFiltroEstados(formulario);
         if (listado === 'facturas') {
           const anio = formulario.querySelector('#anio');
           const mes = formulario.querySelector('#mes');
@@ -262,6 +296,7 @@
         return;
       }
       formulario.setAttribute('data-ajax-listo', '1');
+      iniciarFiltroEstados(formulario);
       formulario.addEventListener('submit', function (evento) {
         evento.preventDefault();
         enviarListado(formulario, evento.submitter?.name === 'limpiar', false);

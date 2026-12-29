@@ -258,6 +258,23 @@ function texto_cantidad_registros(int $cantidad): string
     return $cantidad === 1 ? '1 registro' : $cantidad . ' registros';
 }
 
+function filtro_listado_valor(mixed $valor): string
+{
+    if (is_array($valor)) {
+        $limpios = [];
+        foreach ($valor as $item) {
+            $item = trim((string) $item);
+            if ($item !== '') {
+                $limpios[] = $item;
+            }
+        }
+
+        return implode(',', $limpios);
+    }
+
+    return trim((string) $valor);
+}
+
 function filtros_listado_tomar(string $listado, string $destino, array $campos, array $predeterminados, bool $redirigir = true): array
 {
     if (!isset($_SESSION['filtros_listado']) || !is_array($_SESSION['filtros_listado'])) {
@@ -304,9 +321,11 @@ function filtros_listado_tomar(string $listado, string $destino, array $campos, 
         $valores = $predeterminados;
         foreach ($campos as $campo) {
             if ($filtrar && array_key_exists($campo, $_POST)) {
-                $valores[$campo] = trim((string) $_POST[$campo]);
+                $valores[$campo] = filtro_listado_valor($_POST[$campo]);
+            } elseif ($filtrar) {
+                $valores[$campo] = (string) ($predeterminados[$campo] ?? '');
             } elseif (array_key_exists($campo, $_GET)) {
-                $valores[$campo] = trim((string) $_GET[$campo]);
+                $valores[$campo] = filtro_listado_valor($_GET[$campo]);
             } elseif (isset($_SESSION['filtros_listado'][$listado][$campo])) {
                 $valores[$campo] = (string) $_SESSION['filtros_listado'][$listado][$campo];
             }

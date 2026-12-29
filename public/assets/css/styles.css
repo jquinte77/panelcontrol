@@ -284,6 +284,20 @@
     white-space: nowrap;
 }
 
+.filtro-estados-boton {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filtro-estados-menu {
+    min-width: 12rem;
+}
+
+.filtro-estados .dropdown-item {
+    cursor: pointer;
+}
+
 .formulario-plan .combo-cliente {
     width: 100%;
     max-width: 28rem;

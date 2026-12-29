@@ -46,19 +46,37 @@
                                         placeholder="Buscar por RUC, razón social, concepto o periodo"
                                     >
                                 </div>
-                                <div class="col-6 col-md-3 col-lg-2">
-                                    <label class="visually-hidden" for="estado">Estado</label>
-                                    <select class="form-select form-select-sm" id="estado" name="estado">
-                                        <option value="">Todos los estados</option>
-                                        <?php foreach (cobro_estados() as $codigo => $etiqueta): ?>
-                                            <option value="<?= e($codigo) ?>" <?= $estado === $codigo ? 'selected' : '' ?>><?= e($etiqueta) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
+                                <div class="col-6 col-md-4 col-lg-3">
+                                    <label class="visually-hidden" for="estadoBoton">Estado</label>
+                                    <div class="dropdown filtro-estados">
+                                        <button
+                                            class="btn btn-outline-secondary btn-sm dropdown-toggle w-100 text-start filtro-estados-boton"
+                                            type="button"
+                                            id="estadoBoton"
+                                            data-bs-toggle="dropdown"
+                                            data-bs-auto-close="outside"
+                                            aria-expanded="false"
+                                        ><?= e(cobro_etiqueta_filtro_estados($estadosFiltro ?? [])) ?></button>
+                                        <div class="dropdown-menu p-2 filtro-estados-menu" aria-labelledby="estadoBoton">
+                                            <?php foreach (cobro_estados() as $codigo => $etiqueta): ?>
+                                                <label class="dropdown-item d-flex align-items-center gap-2 mb-0">
+                                                    <input
+                                                        class="form-check-input mt-0"
+                                                        type="checkbox"
+                                                        name="estado[]"
+                                                        value="<?= e($codigo) ?>"
+                                                        <?= in_array($codigo, $estadosFiltro ?? [], true) ? 'checked' : '' ?>
+                                                    >
+                                                    <span><?= e($etiqueta) ?></span>
+                                                </label>
+                                            <?php endforeach; ?>
+                                        </div>
+                                    </div>
                                 </div>
                                 <div class="col-6 col-md-auto">
                                     <div class="d-flex gap-2 filtro-acciones">
                                         <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
-                                        <div class="<?= ($busqueda !== '' || $estado !== '') ? '' : 'd-none' ?>" id="limpiarCobrosCaja">
+                                        <div class="<?= ($busqueda !== '' || ($estadosFiltro ?? []) !== []) ? '' : 'd-none' ?>" id="limpiarCobrosCaja">
                                             <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
                                         </div>
                                     </div>
@@ -84,7 +102,7 @@
                                     <?php if ($cobros === []): ?>
                                         <tr>
                                             <td colspan="9" class="text-center text-secondary py-2">
-                                                <?= ($busqueda === '' && $estado === '') ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.' ?>
+                                                <?= ($busqueda === '' && ($estadosFiltro ?? []) === []) ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.' ?>
                                             </td>
                                         </tr>
                                     <?php else: ?>

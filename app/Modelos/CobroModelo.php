@@ -22,6 +22,41 @@ function cobro_etiqueta_estado(string $valor): string
     return cobro_estados()[$valor] ?? $valor;
 }
 
+function cobro_estados_normalizar(array|string $estado): array
+{
+    $partes = is_array($estado) ? $estado : (preg_split('/\s*,\s*/', trim($estado)) ?: []);
+    $validos = [];
+
+    foreach ($partes as $parte) {
+        $codigo = trim((string) $parte);
+        if ($codigo !== '' && isset(cobro_estados()[$codigo])) {
+            $validos[$codigo] = $codigo;
+        }
+    }
+
+    return array_values($validos);
+}
+
+function cobro_estados_filtro_texto(array $estados): string
+{
+    return implode(',', cobro_estados_normalizar($estados));
+}
+
+function cobro_etiqueta_filtro_estados(array $estados): string
+{
+    $estados = cobro_estados_normalizar($estados);
+    if ($estados === []) {
+        return 'Todos los estados';
+    }
+
+    $etiquetas = [];
+    foreach ($estados as $codigo) {
+        $etiquetas[] = cobro_etiqueta_estado($codigo);
+    }
+
+    return implode(', ', $etiquetas);
+}
+
 function cobro_clase_estado(string $valor): string
 {
     return match ($valor) {
@@ -160,7 +195,7 @@ function cobro_por_id(int $id): ?array
     return $fila ?: null;
 }
 
-function cobro_listar(string $busqueda = '', string $estado = ''): array
+function cobro_listar(string $busqueda = '', array|string $estado = ''): array
 {
     $sql = 'SELECT co.id, co.plan_id, co.cliente_id, co.concepto, co.periodo_etiqueta,
                    co.monto, co.moneda, co.monto_pagado, co.fecha_aviso, co.fecha_vencimiento,
@@ -169,6 +204,7 @@ function cobro_listar(string $busqueda = '', string $estado = ''): array
             INNER JOIN clientes c ON c.id = co.cliente_id';
     $condiciones = [];
     $params = [];
+    $estados = cobro_estados_normalizar($estado);
 
     if ($busqueda !== '') {
         $condiciones[] = '(c.ruc LIKE :q_ruc
@@ -182,9 +218,14 @@ function cobro_listar(string $busqueda = '', string $estado = ''): array
         $params['q_periodo'] = $like;
     }
 
-    if ($estado !== '' && isset(cobro_estados()[$estado])) {
-        $condiciones[] = 'co.estado = :estado';
-        $params['estado'] = $estado;
+    if ($estados !== []) {
+        $marcadores = [];
+        foreach ($estados as $indice => $codigo) {
+            $clave = 'estado_' . $indice;
+            $marcadores[] = ':' . $clave;
+            $params[$clave] = $codigo;
+        }
+        $condiciones[] = 'co.estado IN (' . implode(', ', $marcadores) . ')';
     }
 
     if ($condiciones !== []) {

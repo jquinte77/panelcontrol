@@ -21,8 +21,9 @@ final class CobroControlador
             'estado' => '',
         ], !$ajax);
         $busqueda = $filtros['q'];
-        $estado = $filtros['estado'];
-        $cobros = cobro_listar($busqueda, $estado);
+        $estadosFiltro = cobro_estados_normalizar($filtros['estado']);
+        $estado = cobro_estados_filtro_texto($estadosFiltro);
+        $cobros = cobro_listar($busqueda, $estadosFiltro);
 
         if ($ajax) {
             $filas = [];
@@ -50,8 +51,8 @@ final class CobroControlador
             json_respuesta([
                 'ok' => true,
                 'cantidad' => texto_cantidad_registros(count($cobros)),
-                'vacio' => ($busqueda === '' && $estado === '') ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.',
-                'mostrar_limpiar' => $busqueda !== '' || $estado !== '',
+                'vacio' => ($busqueda === '' && $estadosFiltro === []) ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.',
+                'mostrar_limpiar' => $busqueda !== '' || $estadosFiltro !== [],
                 'cobros' => $filas,
             ]);
         }
@@ -62,6 +63,7 @@ final class CobroControlador
             'subtituloPagina' => 'Cobros del periodo, avisos por correo y pagos',
             'busqueda' => $busqueda,
             'estado' => $estado,
+            'estadosFiltro' => $estadosFiltro,
             'cobros' => $cobros,
             'ultimoProceso' => cobro_ultimo_proceso(),
         ]);
@@ -134,6 +136,7 @@ final class CobroControlador
                 if ($errores === []) {
                     try {
                         cobro_pago_guardar($cobro, $pago, $archivo);
+                        cobro_generar_periodos(new DateTimeImmutable('today'));
                         flash('success', 'Pago y comprobante registrados.');
                         redirect('cobro_ver.php?id=' . $id);
                     } catch (Throwable $e) {

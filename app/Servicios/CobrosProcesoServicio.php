@@ -60,6 +60,18 @@ function cobro_planes_activos(): array
     )->fetchAll();
 }
 
+function cobro_vencimientos_existentes(int $planId): array
+{
+    $stmt = db()->prepare('SELECT fecha_vencimiento FROM cobros WHERE plan_id = :plan_id');
+    $stmt->execute(['plan_id' => $planId]);
+    $existentes = [];
+    foreach ($stmt->fetchAll() as $fila) {
+        $existentes[(string) $fila['fecha_vencimiento']] = true;
+    }
+
+    return $existentes;
+}
+
 function cobro_vencimientos_a_generar(array $plan, DateTimeImmutable $hoy): array
 {
     $inicioPlan = new DateTimeImmutable((string) $plan['fecha_inicio']);
@@ -73,8 +85,16 @@ function cobro_vencimientos_a_generar(array $plan, DateTimeImmutable $hoy): arra
     $periodoInicio = $inicioPlan;
     $fechas = [];
     $proximoGenerado = false;
+    $existentes = cobro_vencimientos_existentes((int) $plan['id']);
 
     while ($vencimiento <= $hoy->modify('+400 day')) {
+        $clave = $vencimiento->format('Y-m-d');
+        if (isset($existentes[$clave])) {
+            $periodoInicio = $vencimiento->modify('+1 day');
+            $vencimiento = cobro_sumar_meses($vencimiento, $meses, $dia);
+            continue;
+        }
+
         $aviso = $vencimiento->modify('-' . (int) $plan['dias_aviso'] . ' day');
         if ($aviso < $inicioPlan) {
             $aviso = $inicioPlan;
