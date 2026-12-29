@@ -195,8 +195,35 @@ function cobro_por_id(int $id): ?array
     return $fila ?: null;
 }
 
-function cobro_listar(string $busqueda = '', array|string $estado = ''): array
+function cobro_columnas_orden(): array
 {
+    return [
+        'cliente' => 'c.razon_social',
+        'concepto' => 'co.concepto',
+        'periodo' => 'co.periodo_inicio',
+        'monto' => 'co.monto',
+        'saldo' => '(co.monto - co.monto_pagado)',
+        'aviso' => 'co.fecha_aviso',
+        'vence' => 'co.fecha_vencimiento',
+        'estado' => 'co.estado',
+    ];
+}
+
+function cobro_orden_normalizar(string $orden, string $dir): array
+{
+    if (!isset(cobro_columnas_orden()[$orden])) {
+        $orden = 'vence';
+    }
+
+    $dir = strtolower($dir) === 'desc' ? 'desc' : 'asc';
+
+    return [$orden, $dir];
+}
+
+function cobro_listar(string $busqueda = '', array|string $estado = '', string $orden = 'vence', string $dir = 'asc'): array
+{
+    [$orden, $dir] = cobro_orden_normalizar($orden, $dir);
+    $columnas = cobro_columnas_orden();
     $sql = 'SELECT co.id, co.plan_id, co.cliente_id, co.concepto, co.periodo_etiqueta,
                    co.monto, co.moneda, co.monto_pagado, co.fecha_aviso, co.fecha_vencimiento,
                    co.estado, co.fecha_solicitud, c.ruc, c.razon_social, c.correo
@@ -232,11 +259,105 @@ function cobro_listar(string $busqueda = '', array|string $estado = ''): array
         $sql .= ' WHERE ' . implode(' AND ', $condiciones);
     }
 
-    $sql .= ' ORDER BY co.fecha_vencimiento ASC, c.razon_social ASC, co.id ASC';
+    $sql .= ' ORDER BY ' . $columnas[$orden] . ' ' . strtoupper($dir)
+        . ', co.fecha_vencimiento ASC, c.razon_social ASC, co.id ASC';
     $stmt = db()->prepare($sql);
     $stmt->execute($params);
 
     return $stmt->fetchAll();
+}
+
+function cobro_asegurar_omitidos(): void
+{
+    db()->exec(
+        'CREATE TABLE IF NOT EXISTS cobros_omitidos (
+            plan_id INT UNSIGNED NOT NULL,
+            fecha_vencimiento DATE NOT NULL,
+            cobro_id INT UNSIGNED NULL,
+            created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (plan_id, fecha_vencimiento),
+            KEY idx_cobros_omitidos_cobro (cobro_id),
+            CONSTRAINT fk_cobros_omitidos_plan
+                FOREIGN KEY (plan_id) REFERENCES planes_cobro (id)
+                ON UPDATE CASCADE
+                ON DELETE CASCADE
+        ) ENGINE=InnoDB
+          DEFAULT CHARSET=utf8mb4
+          COLLATE=utf8mb4_unicode_ci'
+    );
+}
+
+function cobro_omitir_periodo(int $planId, string $fechaVencimiento, ?int $cobroId = null): void
+{
+    $stmt = db()->prepare(
+        'INSERT INTO cobros_omitidos (plan_id, fecha_vencimiento, cobro_id)
+         VALUES (:plan_id, :fecha_vencimiento, :cobro_id)
+         ON DUPLICATE KEY UPDATE cobro_id = VALUES(cobro_id)'
+    );
+    $stmt->execute([
+        'plan_id' => $planId,
+        'fecha_vencimiento' => $fechaVencimiento,
+        'cobro_id' => $cobroId,
+    ]);
+}
+
+function cobro_eliminar(int $id): void
+{
+    require_once __DIR__ . '/FacturaPagoModelo.php';
+    require_once __DIR__ . '/ConstanciaModelo.php';
+    cobro_pago_asegurar_comprobante();
+    constancia_asegurar_tabla();
+    cobro_asegurar_omitidos();
+
+    $cobro = cobro_por_id($id);
+    if ($cobro === null) {
+        throw new RuntimeException('El cobro no existe.');
+    }
+
+    $pagos = cobro_pagos($id);
+    $constancias = constancia_listar_por_cobro($id);
+    $archivos = [];
+
+    foreach ($pagos as $pago) {
+        $ruta = factura_pago_ruta_archivo($pago);
+        if ($ruta !== null) {
+            $archivos[] = $ruta;
+        }
+    }
+    foreach ($constancias as $constancia) {
+        $ruta = factura_pago_ruta_archivo($constancia);
+        if ($ruta !== null) {
+            $archivos[] = $ruta;
+        }
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        cobro_omitir_periodo((int) $cobro['plan_id'], (string) $cobro['fecha_vencimiento'], $id);
+
+        $borrarPagos = $pdo->prepare('DELETE FROM cobro_pagos WHERE cobro_id = :cobro_id');
+        $borrarPagos->execute(['cobro_id' => $id]);
+
+        $borrar = $pdo->prepare('DELETE FROM cobros WHERE id = :id');
+        $borrar->execute(['id' => $id]);
+
+        if ($borrar->rowCount() !== 1) {
+            throw new RuntimeException('No se pudo eliminar el cobro.');
+        }
+
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        throw $e;
+    }
+
+    foreach ($archivos as $ruta) {
+        if (is_file($ruta)) {
+            unlink($ruta);
+        }
+    }
 }
 
 function cobro_listar_por_cliente(int $clienteId): array

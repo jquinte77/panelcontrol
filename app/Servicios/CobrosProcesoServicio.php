@@ -62,10 +62,17 @@ function cobro_planes_activos(): array
 
 function cobro_vencimientos_existentes(int $planId): array
 {
+    cobro_asegurar_omitidos();
     $stmt = db()->prepare('SELECT fecha_vencimiento FROM cobros WHERE plan_id = :plan_id');
     $stmt->execute(['plan_id' => $planId]);
     $existentes = [];
     foreach ($stmt->fetchAll() as $fila) {
+        $existentes[(string) $fila['fecha_vencimiento']] = true;
+    }
+
+    $omitidos = db()->prepare('SELECT fecha_vencimiento FROM cobros_omitidos WHERE plan_id = :plan_id');
+    $omitidos->execute(['plan_id' => $planId]);
+    foreach ($omitidos->fetchAll() as $fila) {
         $existentes[(string) $fila['fecha_vencimiento']] = true;
     }
 
@@ -130,9 +137,13 @@ function cobro_vencimientos_a_generar(array $plan, DateTimeImmutable $hoy): arra
 
 function cobro_generar_periodos(DateTimeImmutable $hoy): int
 {
+    cobro_asegurar_omitidos();
     $generados = 0;
     $existe = db()->prepare(
         'SELECT id FROM cobros WHERE plan_id = :plan_id AND fecha_vencimiento = :fecha_vencimiento LIMIT 1'
+    );
+    $omitido = db()->prepare(
+        'SELECT plan_id FROM cobros_omitidos WHERE plan_id = :plan_id AND fecha_vencimiento = :fecha_vencimiento LIMIT 1'
     );
     $insertar = db()->prepare(
         'INSERT INTO cobros
@@ -162,8 +173,20 @@ function cobro_generar_periodos(DateTimeImmutable $hoy): int
             ]);
 
             if ($existe->fetch()) {
+                $existe->closeCursor();
                 continue;
             }
+            $existe->closeCursor();
+
+            $omitido->execute([
+                'plan_id' => (int) $plan['id'],
+                'fecha_vencimiento' => $periodo['fecha_vencimiento']->format('Y-m-d'),
+            ]);
+            if ($omitido->fetch()) {
+                $omitido->closeCursor();
+                continue;
+            }
+            $omitido->closeCursor();
 
             $insertar->execute([
                 'plan_id' => (int) $plan['id'],

@@ -582,6 +582,34 @@ form:has(input[name="comprobante"]) {
     line-height: 1.1;
 }
 
+.tabla-orden .btn-ordenar {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    white-space: nowrap;
+}
+
+.tabla-orden .btn-ordenar i {
+    font-size: 0.78em;
+    opacity: 0.45;
+}
+
+.tabla-orden .btn-ordenar.activo i {
+    opacity: 1;
+}
+
+.tabla-orden .btn-ordenar:hover,
+.tabla-orden .btn-ordenar:focus-visible {
+    color: var(--bs-primary);
+}
+
 .vista-compacta .tabla-planes > :not(caption) > * > * {
     white-space: nowrap;
 }

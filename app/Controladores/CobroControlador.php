@@ -16,14 +16,17 @@ final class CobroControlador
         if (!$ajax) {
             cobros_proceso_si_toca('panel');
         }
-        $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado'], [
+        $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado', 'orden', 'dir'], [
             'q' => '',
             'estado' => '',
+            'orden' => 'vence',
+            'dir' => 'asc',
         ], !$ajax);
         $busqueda = $filtros['q'];
         $estadosFiltro = cobro_estados_normalizar($filtros['estado']);
         $estado = cobro_estados_filtro_texto($estadosFiltro);
-        $cobros = cobro_listar($busqueda, $estadosFiltro);
+        [$orden, $dir] = cobro_orden_normalizar((string) ($filtros['orden'] ?? 'vence'), (string) ($filtros['dir'] ?? 'asc'));
+        $cobros = cobro_listar($busqueda, $estadosFiltro, $orden, $dir);
 
         if ($ajax) {
             $filas = [];
@@ -44,6 +47,8 @@ final class CobroControlador
                     'url_ver' => url_app('cobro_ver.php?id=' . (int) $cobro['id']),
                     'puede_avisar' => $cobro['estado'] !== 'pagado',
                     'tipo_aviso' => $cobro['fecha_solicitud'] ? ($cobro['fecha_vencimiento'] < date('Y-m-d') ? 'mora' : 'recordatorio') : 'solicitud',
+                    'tiene_pagos' => (float) $cobro['monto_pagado'] > 0,
+                    'nombre' => $cobro['razon_social'] . ' · ' . $cobro['concepto'] . ' · ' . $cobro['periodo_etiqueta'],
                     'csrf' => csrf_token(),
                 ];
             }
@@ -53,6 +58,8 @@ final class CobroControlador
                 'cantidad' => texto_cantidad_registros(count($cobros)),
                 'vacio' => ($busqueda === '' && $estadosFiltro === []) ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.',
                 'mostrar_limpiar' => $busqueda !== '' || $estadosFiltro !== [],
+                'orden' => $orden,
+                'dir' => $dir,
                 'cobros' => $filas,
             ]);
         }
@@ -64,9 +71,41 @@ final class CobroControlador
             'busqueda' => $busqueda,
             'estado' => $estado,
             'estadosFiltro' => $estadosFiltro,
+            'orden' => $orden,
+            'dir' => $dir,
             'cobros' => $cobros,
             'ultimoProceso' => cobro_ultimo_proceso(),
         ]);
+    }
+
+    public static function eliminar(): void
+    {
+        requerir_login();
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'No se pudo confirmar la eliminación.');
+            redirect('pagos.php');
+        }
+
+        $id = (int) ($_POST['id'] ?? 0);
+        $cobro = $id > 0 ? cobro_por_id($id) : null;
+        $desdeDetalle = (string) ($_POST['volver'] ?? '') === 'cobro_ver.php';
+
+        if ($cobro === null) {
+            flash('warning', 'El cobro ya no existe.');
+            redirect('pagos.php');
+        }
+
+        try {
+            cobro_eliminar($id);
+            cobro_generar_periodos(new DateTimeImmutable('today'));
+            flash('success', 'Se eliminó el cobro de ' . $cobro['razon_social'] . '. Ese periodo no se volverá a generar.');
+            redirect('pagos.php');
+        } catch (Throwable $e) {
+            error_log('Error al eliminar cobro: ' . $e->getMessage());
+            flash('danger', 'No se pudo eliminar el cobro.');
+            redirect($desdeDetalle ? 'cobro_ver.php?id=' . $id : 'pagos.php');
+        }
     }
 
     public static function ver(): void

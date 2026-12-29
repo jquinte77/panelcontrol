@@ -56,6 +56,15 @@
                                     </button>
                                 </form>
                             <?php endif; ?>
+                            <button
+                                type="button"
+                                class="btn btn-outline-danger btn-sm"
+                                data-bs-toggle="modal"
+                                data-bs-target="#modalEliminarCobro"
+                                title="Eliminar"
+                            >
+                                <i class="bi bi-trash"></i> Eliminar
+                            </button>
                         </div>
                     </div>
 
@@ -296,5 +305,31 @@
                                     <?php endif; ?>
                                 </tbody>
                             </table>
+                        </div>
+                    </div>
+
+                    <div class="modal fade" id="modalEliminarCobro" tabindex="-1" aria-labelledby="modalEliminarCobroTitulo" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="post" action="<?= e(url_app('cobro_eliminar.php')) ?>">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalEliminarCobroTitulo">Eliminar cobro</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="id" value="<?= (int) $cobro['id'] ?>">
+                                        <input type="hidden" name="volver" value="cobro_ver.php">
+                                        <p class="mb-2">¿Eliminar el cobro <strong><?= e($cobro['razon_social'] . ' · ' . $cobro['concepto'] . ' · ' . $cobro['periodo_etiqueta']) ?></strong>? Si fue emitido por error, ese periodo no se volverá a generar.</p>
+                                        <?php if ((float) $cobro['monto_pagado'] > 0): ?>
+                                            <p class="mb-0 text-danger">Este cobro tiene pagos registrados. También se eliminarán esos pagos y sus comprobantes.</p>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                                    </div>
+                                </form>
+                            </div>
                         </div>
                     </div>

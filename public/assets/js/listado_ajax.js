@@ -118,6 +118,7 @@
     }
 
     const cobros = Array.isArray(datos.cobros) ? datos.cobros : [];
+    actualizarOrdenCobros(datos.orden || 'vence', datos.dir || 'asc');
     if (cobros.length === 0) {
       cuerpo.innerHTML = filaVacia(9, datos.vacio || 'No hay cobros.');
       return;
@@ -131,7 +132,7 @@
           + '<input type="hidden" name="accion" value="aviso">'
           + '<input type="hidden" name="tipo" value="' + escaparHtml(cobro.tipo_aviso) + '">'
           + '<button type="submit" class="btn btn-outline-primary btn-sm" title="Enviar aviso"><i class="bi bi-envelope"></i></button>'
-          + '</form>'
+          + '</form> '
         : '';
 
       return '<tr>'
@@ -146,8 +147,56 @@
         + '<td class="text-end text-nowrap">'
         + '<a class="btn btn-outline-secondary btn-sm" href="' + escaparHtml(cobro.url_ver) + '" title="Ver"><i class="bi bi-eye"></i></a> '
         + aviso
+        + '<button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarCobro" data-id="' + escaparHtml(cobro.id) + '" data-nombre="' + escaparHtml(cobro.nombre) + '" data-pagos="' + (cobro.tiene_pagos ? '1' : '0') + '" title="Eliminar"><i class="bi bi-trash"></i></button>'
         + '</td></tr>';
     }).join('');
+  }
+
+  function actualizarOrdenCobros(orden, dir) {
+    const tabla = document.querySelector('.tabla-cobros-listado');
+    if (!tabla) {
+      return;
+    }
+
+    tabla.querySelectorAll('th[aria-sort]').forEach(function (celda) {
+      const boton = celda.querySelector('[data-orden]');
+      const clave = boton?.getAttribute('data-orden') || '';
+      const activa = clave === orden;
+      const icono = boton?.querySelector('i');
+      celda.setAttribute('aria-sort', activa ? (dir === 'desc' ? 'descending' : 'ascending') : 'none');
+      boton?.classList.toggle('activo', activa);
+      if (icono) {
+        icono.className = 'bi ' + (!activa ? 'bi-arrow-down-up' : (dir === 'desc' ? 'bi-sort-down' : 'bi-sort-up'));
+      }
+    });
+  }
+
+  function iniciarOrdenCobros() {
+    const tabla = document.querySelector('.tabla-cobros-listado');
+    const formulario = document.querySelector('.formulario-listado-ajax[data-listado="cobros"]');
+    if (!tabla || !formulario || tabla.getAttribute('data-orden-listo') === '1') {
+      return;
+    }
+
+    tabla.setAttribute('data-orden-listo', '1');
+    tabla.querySelectorAll('[data-orden]').forEach(function (boton) {
+      boton.addEventListener('click', function () {
+        const campo = boton.getAttribute('data-orden') || 'vence';
+        const ordenActual = formulario.querySelector('[name="orden"]');
+        const dirActual = formulario.querySelector('[name="dir"]');
+        let dir = 'asc';
+        if (ordenActual && ordenActual.value === campo) {
+          dir = dirActual && dirActual.value === 'asc' ? 'desc' : 'asc';
+        }
+        if (ordenActual) {
+          ordenActual.value = campo;
+        }
+        if (dirActual) {
+          dirActual.value = dir;
+        }
+        enviarListado(formulario, false, false);
+      });
+    });
   }
 
   function pintarPlanes(datos) {
@@ -280,6 +329,16 @@
             mes.value = String(new Date().getMonth() + 1);
           }
         }
+        if (listado === 'cobros') {
+          const orden = formulario.querySelector('[name="orden"]');
+          const dir = formulario.querySelector('[name="dir"]');
+          if (orden) {
+            orden.value = 'vence';
+          }
+          if (dir) {
+            dir.value = 'asc';
+          }
+        }
       }
 
       pintor(json);
@@ -297,6 +356,9 @@
       }
       formulario.setAttribute('data-ajax-listo', '1');
       iniciarFiltroEstados(formulario);
+      if ((formulario.getAttribute('data-listado') || '') === 'cobros') {
+        iniciarOrdenCobros();
+      }
       formulario.addEventListener('submit', function (evento) {
         evento.preventDefault();
         enviarListado(formulario, evento.submitter?.name === 'limpiar', false);

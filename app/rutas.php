@@ -84,6 +84,7 @@ $mapa = [
     'factura_pago_archivo.php' => [FacturaControlador::class, 'pagoArchivo'],
     'pagos.php' => [CobroControlador::class, 'listado'],
     'cobro_ver.php' => [CobroControlador::class, 'ver'],
+    'cobro_eliminar.php' => [CobroControlador::class, 'eliminar'],
     'cobro_pago_archivo.php' => [CobroControlador::class, 'pagoArchivo'],
     'cliente_constancia.php' => [CobroControlador::class, 'constanciaEnlace'],
     'constancia_pago.php' => [CobroControlador::class, 'constanciaPublica'],

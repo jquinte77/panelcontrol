@@ -8,7 +8,7 @@
     <script src="<?= e(asset('assets/js/campo_correo.js')) ?>?v=correo2"></script>
     <script src="<?= e(asset('assets/js/pegar_comprobante.js')) ?>?v=pegar6"></script>
     <script src="<?= e(asset('assets/js/consulta_ruc.js')) ?>?v=ruc2"></script>
-    <script src="<?= e(asset('assets/js/listado_ajax.js')) ?>?v=ajax5"></script>
+    <script src="<?= e(asset('assets/js/listado_ajax.js')) ?>?v=ajax6"></script>
     <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>?v=detalle3"></script>
     <script src="<?= e(asset('assets/js/navegacion_ajax.js')) ?>?v=nav3"></script>
     <script>
