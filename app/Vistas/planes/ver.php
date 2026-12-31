@@ -82,10 +82,22 @@
                                                         <?= e(cobro_etiqueta_estado((string) $cobroPlan['estado'])) ?>
                                                     </span>
                                                 </td>
-                                                <td class="text-end">
+                                                <td class="text-end text-nowrap">
                                                     <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('cobro_ver.php?id=' . (int) $cobroPlan['id'])) ?>" title="Ver">
                                                         <i class="bi bi-eye"></i>
                                                     </a>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-outline-danger btn-sm"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#modalEliminarCobro"
+                                                        data-id="<?= (int) $cobroPlan['id'] ?>"
+                                                        data-nombre="<?= e($plan['razon_social'] . ' · ' . $cobroPlan['concepto'] . ' · ' . $cobroPlan['periodo_etiqueta']) ?>"
+                                                        data-pagos="<?= (float) $cobroPlan['monto_pagado'] > 0 ? '1' : '0' ?>"
+                                                        title="Eliminar"
+                                                    >
+                                                        <i class="bi bi-trash"></i> Eliminar
+                                                    </button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -94,3 +106,36 @@
                             </table>
                         </div>
                     </div>
+
+                    <div class="modal fade" id="modalEliminarCobro" tabindex="-1" aria-labelledby="modalEliminarCobroTitulo" aria-hidden="true">
+                        <div class="modal-dialog">
+                            <div class="modal-content">
+                                <form method="post" action="<?= e(url_app('cobro_eliminar.php')) ?>">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title" id="modalEliminarCobroTitulo">Eliminar cobro</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
+                                        <input type="hidden" name="id" id="eliminarCobroId" value="">
+                                        <input type="hidden" name="volver" value="plan_ver.php">
+                                        <input type="hidden" name="volver_id" value="<?= (int) $plan['id'] ?>">
+                                        <p class="mb-2">¿Eliminar el cobro <strong id="eliminarCobroNombre"></strong>? Si fue emitido por error, ese periodo no se volverá a generar.</p>
+                                        <p class="mb-0 text-danger d-none" id="eliminarCobroPagos">Este cobro tiene pagos registrados. También se eliminarán esos pagos y sus comprobantes.</p>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancelar</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <script>
+                        document.getElementById('modalEliminarCobro')?.addEventListener('show.bs.modal', function (event) {
+                            const boton = event.relatedTarget;
+                            document.getElementById('eliminarCobroId').value = boton?.getAttribute('data-id') || '';
+                            document.getElementById('eliminarCobroNombre').textContent = boton?.getAttribute('data-nombre') || '';
+                            document.getElementById('eliminarCobroPagos')?.classList.toggle('d-none', boton?.getAttribute('data-pagos') !== '1');
+                        });
+                    </script>

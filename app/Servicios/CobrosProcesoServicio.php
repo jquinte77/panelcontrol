@@ -34,10 +34,16 @@ function cobro_primer_vencimiento(array $plan): DateTimeImmutable
 {
     $inicio = new DateTimeImmutable((string) $plan['fecha_inicio']);
     $dia = (int) $plan['dia_vencimiento'];
+    $meses = cobro_meses_periodicidad((string) $plan['periodicidad']);
     $candidato = cobro_fecha_con_dia((int) $inicio->format('Y'), (int) $inicio->format('m'), $dia);
 
     if ($candidato < $inicio) {
         $candidato = cobro_sumar_meses($candidato, 1, $dia);
+    }
+
+    $finMinimo = cobro_sumar_meses($inicio, $meses, (int) $inicio->format('d'))->modify('-1 day');
+    while ($candidato < $finMinimo) {
+        $candidato = cobro_sumar_meses($candidato, $meses, $dia);
     }
 
     return $candidato;
@@ -135,6 +141,71 @@ function cobro_vencimientos_a_generar(array $plan, DateTimeImmutable $hoy): arra
     return $fechas;
 }
 
+function cobro_ajustar_primer_periodo_corto(array $plan): void
+{
+    $stmt = db()->prepare(
+        'SELECT id, periodo_inicio, fecha_vencimiento, monto_pagado, estado
+         FROM cobros
+         WHERE plan_id = :plan_id
+         ORDER BY fecha_vencimiento ASC, id ASC'
+    );
+    $stmt->execute(['plan_id' => (int) $plan['id']]);
+    $cobros = $stmt->fetchAll();
+
+    if (count($cobros) !== 1) {
+        return;
+    }
+
+    $cobro = $cobros[0];
+    if ((float) $cobro['monto_pagado'] > 0 || in_array((string) $cobro['estado'], ['pagado', 'parcial'], true)) {
+        return;
+    }
+
+    if ((string) $cobro['periodo_inicio'] !== (string) $plan['fecha_inicio']) {
+        return;
+    }
+
+    $nuevoVencimiento = cobro_primer_vencimiento($plan);
+    $nuevoTexto = $nuevoVencimiento->format('Y-m-d');
+    if ((string) $cobro['fecha_vencimiento'] >= $nuevoTexto) {
+        return;
+    }
+
+    $duplicado = db()->prepare(
+        'SELECT id FROM cobros WHERE plan_id = :plan_id AND fecha_vencimiento = :fecha_vencimiento AND id <> :id LIMIT 1'
+    );
+    $duplicado->execute([
+        'plan_id' => (int) $plan['id'],
+        'fecha_vencimiento' => $nuevoTexto,
+        'id' => (int) $cobro['id'],
+    ]);
+    if ($duplicado->fetch()) {
+        return;
+    }
+
+    $inicioPlan = new DateTimeImmutable((string) $plan['fecha_inicio']);
+    $aviso = $nuevoVencimiento->modify('-' . (int) $plan['dias_aviso'] . ' day');
+    if ($aviso < $inicioPlan) {
+        $aviso = $inicioPlan;
+    }
+
+    $actualizar = db()->prepare(
+        'UPDATE cobros
+         SET periodo_fin = :periodo_fin,
+             periodo_etiqueta = :periodo_etiqueta,
+             fecha_aviso = :fecha_aviso,
+             fecha_vencimiento = :fecha_vencimiento
+         WHERE id = :id'
+    );
+    $actualizar->execute([
+        'periodo_fin' => $nuevoTexto,
+        'periodo_etiqueta' => cobro_etiqueta_periodo($inicioPlan, $nuevoVencimiento),
+        'fecha_aviso' => $aviso->format('Y-m-d'),
+        'fecha_vencimiento' => $nuevoTexto,
+        'id' => (int) $cobro['id'],
+    ]);
+}
+
 function cobro_generar_periodos(DateTimeImmutable $hoy): int
 {
     cobro_asegurar_omitidos();
@@ -159,6 +230,7 @@ function cobro_generar_periodos(DateTimeImmutable $hoy): int
     );
 
     foreach (cobro_planes_activos() as $plan) {
+        cobro_ajustar_primer_periodo_corto($plan);
         $cobroAbierto->execute(['plan_id' => (int) $plan['id']]);
         $abierto = $cobroAbierto->fetch();
         $cobroAbierto->closeCursor();

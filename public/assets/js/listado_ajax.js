@@ -147,7 +147,7 @@
         + '<td class="text-end text-nowrap">'
         + '<a class="btn btn-outline-secondary btn-sm" href="' + escaparHtml(cobro.url_ver) + '" title="Ver"><i class="bi bi-eye"></i></a> '
         + aviso
-        + '<button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarCobro" data-id="' + escaparHtml(cobro.id) + '" data-nombre="' + escaparHtml(cobro.nombre) + '" data-pagos="' + (cobro.tiene_pagos ? '1' : '0') + '" title="Eliminar"><i class="bi bi-trash"></i></button>'
+        + '<button type="button" class="btn btn-outline-danger btn-sm" data-bs-toggle="modal" data-bs-target="#modalEliminarCobro" data-id="' + escaparHtml(cobro.id) + '" data-nombre="' + escaparHtml(cobro.nombre) + '" data-pagos="' + (cobro.tiene_pagos ? '1' : '0') + '" title="Eliminar"><i class="bi bi-trash"></i> Eliminar</button>'
         + '</td></tr>';
     }).join('');
   }

@@ -89,7 +89,16 @@ final class CobroControlador
 
         $id = (int) ($_POST['id'] ?? 0);
         $cobro = $id > 0 ? cobro_por_id($id) : null;
-        $desdeDetalle = (string) ($_POST['volver'] ?? '') === 'cobro_ver.php';
+        $volver = (string) ($_POST['volver'] ?? '');
+        $volverId = (int) ($_POST['volver_id'] ?? 0);
+        $destino = 'pagos.php';
+        if ($volver === 'cobro_ver.php' && $id > 0) {
+            $destino = 'cobro_ver.php?id=' . $id;
+        } elseif ($volver === 'cliente_ver.php' && $volverId > 0) {
+            $destino = 'cliente_ver.php?id=' . $volverId;
+        } elseif ($volver === 'plan_ver.php' && $volverId > 0) {
+            $destino = 'plan_ver.php?id=' . $volverId;
+        }
 
         if ($cobro === null) {
             flash('warning', 'El cobro ya no existe.');
@@ -100,11 +109,11 @@ final class CobroControlador
             cobro_eliminar($id);
             cobro_generar_periodos(new DateTimeImmutable('today'));
             flash('success', 'Se eliminó el cobro de ' . $cobro['razon_social'] . '. Ese periodo no se volverá a generar.');
-            redirect('pagos.php');
+            redirect($destino === 'cobro_ver.php?id=' . $id ? 'pagos.php' : $destino);
         } catch (Throwable $e) {
             error_log('Error al eliminar cobro: ' . $e->getMessage());
             flash('danger', 'No se pudo eliminar el cobro.');
-            redirect($desdeDetalle ? 'cobro_ver.php?id=' . $id : 'pagos.php');
+            redirect($destino);
         }
     }
 

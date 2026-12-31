@@ -84,6 +84,7 @@ $clase = static function (string $campo) use ($errores): string {
             <?php if (isset($errores['periodicidad'])): ?>
                 <div class="invalid-feedback"><?= e($errores['periodicidad']) ?></div>
             <?php endif; ?>
+            <div class="form-text">Mensual cubre un mes completo.</div>
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" for="dia_vencimiento">Día de vencimiento</label>
@@ -100,6 +101,7 @@ $clase = static function (string $campo) use ($errores): string {
             <?php if (isset($errores['dia_vencimiento'])): ?>
                 <div class="invalid-feedback"><?= e($errores['dia_vencimiento']) ?></div>
             <?php endif; ?>
+            <div class="form-text">Día del mes en que vence el pago.</div>
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" for="fecha_inicio">Fecha de inicio</label>
@@ -117,6 +119,7 @@ $clase = static function (string $campo) use ($errores): string {
             <?php if (isset($errores['fecha_inicio'])): ?>
                 <div class="invalid-feedback"><?= e($errores['fecha_inicio']) ?></div>
             <?php endif; ?>
+            <div class="form-text">Desde ese día corre el primer periodo completo.</div>
         </div>
         <div class="col-6 col-md-3">
             <label class="form-label" for="dias_aviso">Días de anticipación del aviso</label>
