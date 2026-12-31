@@ -3,43 +3,43 @@
                             <h3 class="card-title">Datos del cobro</h3>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small ficha-datos">
-                                <dt class="col-sm-3">Cliente</dt>
-                                <dd class="col-sm-9">
+                            <dl class="mb-0 small ficha-datos ficha-datos-cobro">
+                                <dt>Cliente</dt>
+                                <dd>
                                     <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $cobro['cliente_id'])) ?>"><?= e($cobro['razon_social']) ?></a>
                                     <span class="text-secondary"> · <?= e($cobro['ruc']) ?></span>
                                 </dd>
-                                <dt class="col-sm-3">Correo</dt>
-                                <dd class="col-sm-9"><?= e($cobro['correo'] ?: 'Sin correo') ?></dd>
-                                <dt class="col-sm-3">Concepto</dt>
-                                <dd class="col-sm-9"><?= e($cobro['concepto']) ?></dd>
-                                <dt class="col-sm-3">Periodo</dt>
-                                <dd class="col-sm-9"><?= e($cobro['periodo_etiqueta']) ?></dd>
-                                <dt class="col-sm-3">Monto</dt>
-                                <dd class="col-sm-9"><?= e(plan_formato_monto((string) $cobro['monto'], (string) $cobro['moneda'])) ?></dd>
-                                <dt class="col-sm-3">Pagado</dt>
-                                <dd class="col-sm-9"><?= e(plan_formato_monto((string) $cobro['monto_pagado'], (string) $cobro['moneda'])) ?></dd>
-                                <dt class="col-sm-3">Saldo</dt>
-                                <dd class="col-sm-9"><?= e(plan_formato_monto((string) $saldo, (string) $cobro['moneda'])) ?></dd>
-                                <dt class="col-sm-3">Fecha de aviso</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cobro['fecha_aviso'])) ?></dd>
-                                <dt class="col-sm-3">Vencimiento</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cobro['fecha_vencimiento'])) ?></dd>
-                                <dt class="col-sm-3">Estado</dt>
-                                <dd class="col-sm-9">
+                                <dt>Correo</dt>
+                                <dd><?= e($cobro['correo'] ?: 'Sin correo') ?></dd>
+                                <dt>Concepto</dt>
+                                <dd><?= e($cobro['concepto']) ?></dd>
+                                <dt>Periodo</dt>
+                                <dd><?= e($cobro['periodo_etiqueta']) ?></dd>
+                                <dt>Monto</dt>
+                                <dd><?= e(plan_formato_monto((string) $cobro['monto'], (string) $cobro['moneda'])) ?></dd>
+                                <dt>Pagado</dt>
+                                <dd><?= e(plan_formato_monto((string) $cobro['monto_pagado'], (string) $cobro['moneda'])) ?></dd>
+                                <dt>Saldo</dt>
+                                <dd><?= e(plan_formato_monto((string) $saldo, (string) $cobro['moneda'])) ?></dd>
+                                <dt>Fecha de aviso</dt>
+                                <dd><?= e(formato_fecha((string) $cobro['fecha_aviso'])) ?></dd>
+                                <dt>Vencimiento</dt>
+                                <dd><?= e(formato_fecha((string) $cobro['fecha_vencimiento'])) ?></dd>
+                                <dt>Estado</dt>
+                                <dd>
                                     <span class="badge <?= e(cobro_clase_estado((string) $cobro['estado'])) ?>">
                                         <?= e(cobro_etiqueta_estado((string) $cobro['estado'])) ?>
                                     </span>
                                 </dd>
-                                <dt class="col-sm-3">Solicitud enviada</dt>
-                                <dd class="col-sm-9"><?= e($cobro['fecha_solicitud'] ? formato_fecha((string) $cobro['fecha_solicitud'], true) : 'Todavía no') ?></dd>
-                                <dt class="col-sm-3">Destinatario</dt>
-                                <dd class="col-sm-9"><?= e($cobro['destinatario_aviso'] ?: '—') ?></dd>
-                                <dt class="col-sm-3">Asunto</dt>
-                                <dd class="col-sm-9"><?= e($cobro['asunto_aviso'] ?: '—') ?></dd>
+                                <dt>Solicitud enviada</dt>
+                                <dd><?= e($cobro['fecha_solicitud'] ? formato_fecha((string) $cobro['fecha_solicitud'], true) : 'Todavía no') ?></dd>
+                                <dt>Destinatario</dt>
+                                <dd><?= e($cobro['destinatario_aviso'] ?: '—') ?></dd>
+                                <dt>Asunto</dt>
+                                <dd><?= e($cobro['asunto_aviso'] ?: '—') ?></dd>
                                 <?php if (!empty($cobro['ultimo_error_aviso'])): ?>
-                                    <dt class="col-sm-3">Aviso pendiente</dt>
-                                    <dd class="col-sm-9"><?= e((string) $cobro['ultimo_error_aviso']) ?></dd>
+                                    <dt>Aviso pendiente</dt>
+                                    <dd><?= e((string) $cobro['ultimo_error_aviso']) ?></dd>
                                 <?php endif; ?>
                             </dl>
                         </div>

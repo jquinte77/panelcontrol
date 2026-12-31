@@ -731,6 +731,35 @@ form:has(input[name="comprobante"]) {
     color: var(--bs-secondary-color);
 }
 
+.vista-compacta .ficha-datos-cobro {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: 0.7rem;
+    row-gap: 0.18rem;
+    align-items: baseline;
+}
+
+.vista-compacta .ficha-datos-cobro dt,
+.vista-compacta .ficha-datos-cobro dd {
+    margin: 0;
+    min-width: 0;
+}
+
+.vista-compacta .ficha-datos-cobro dt {
+    white-space: nowrap;
+}
+
+.vista-compacta .ficha-datos-cobro dd {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) {
+    .vista-compacta .ficha-datos-cobro {
+        grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
+        column-gap: 1.4rem;
+    }
+}
+
 @media (min-width: 992px) {
     .vista-compacta dl.ficha-datos.row > dt.col-sm-3,
     .vista-compacta dl.ficha-datos.row > dd.col-sm-9 {
