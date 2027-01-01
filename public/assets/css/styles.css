@@ -760,6 +760,110 @@ form:has(input[name="comprobante"]) {
     min-width: 10rem;
 }
 
+.vista-compacta .tabla-resumen-banco .col-importe {
+    white-space: nowrap;
+    min-width: 4.4rem;
+}
+
+.vista-compacta .tabla-resumen-banco .col-importe-unico {
+    display: none;
+}
+
+@media (max-width: 767.98px) {
+    .vista-compacta .tabla-resumen-banco .col-cargo,
+    .vista-compacta .tabla-resumen-banco .col-abono {
+        display: none;
+    }
+
+    .vista-compacta .tabla-resumen-banco .col-importe-unico {
+        display: table-cell;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .vista-compacta .tabla-resumen-banco > :not(caption) > * > * {
+        padding-left: 0.28rem;
+        padding-right: 0.28rem;
+    }
+
+    .vista-compacta .tabla-resumen-banco .col-texto {
+        min-width: 6.2rem;
+    }
+
+    .vista-compacta .tabla-estado-cuenta .col-pagina,
+    .vista-compacta .tabla-estado-cuenta .col-fecha-valor {
+        display: none;
+    }
+
+    .vista-compacta .tabla-estado-cuenta .col-texto {
+        min-width: 6.2rem;
+    }
+}
+
+body.vista-compacta:has(.card-resumen-vista) {
+    height: 100dvh;
+    overflow: hidden;
+}
+
+body.vista-compacta:has(.card-resumen-vista) .app-wrapper {
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+body.vista-compacta:has(.card-resumen-vista) .app-main {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.vista-compacta:has(.card-resumen-vista) #fragmentoPanel,
+body.vista-compacta:has(.card-resumen-vista) .app-content,
+body.vista-compacta:has(.card-resumen-vista) .app-content > .container-fluid {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+body.vista-compacta:has(.card-resumen-vista) .app-content > .container-fluid > .alert {
+    flex: 0 0 auto;
+}
+
+.card-resumen-vista {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 0;
+}
+
+.card-resumen-vista .card-header,
+.card-resumen-vista .filtros-resumen-fijos,
+.card-resumen-vista .card-footer {
+    flex: 0 0 auto;
+}
+
+.filtros-resumen-fijos {
+    background-color: var(--bs-card-bg, var(--bs-body-bg));
+}
+
+.card-resumen-vista .tabla-resumen-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+}
+
+.card-resumen-vista .tabla-resumen-banco thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background-color: var(--bs-card-bg, var(--bs-body-bg));
+}
+
 .fila-buscar-resumen .form-control {
     flex: 1 1 auto;
     min-width: 0;

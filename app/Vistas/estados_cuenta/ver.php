@@ -9,9 +9,9 @@
         <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-estado-cuenta">
             <thead>
                 <tr>
-                    <th>Pág.</th>
+                    <th class="col-pagina">Pág.</th>
                     <th>Fecha proc.</th>
-                    <th>Fecha valor</th>
+                    <th class="col-fecha-valor">Fecha valor</th>
                     <th>Descripción</th>
                     <th class="text-end">Importe</th>
                     <th class="text-end">Cargo</th>
@@ -27,9 +27,9 @@
                 <?php else: ?>
                     <?php foreach ($lineas as $linea): ?>
                         <tr>
-                            <td><?= (int) $linea['pagina'] ?></td>
+                            <td class="col-pagina"><?= (int) $linea['pagina'] ?></td>
                             <td><?= e(!empty($linea['fecha']) ? formato_fecha((string) $linea['fecha']) : '') ?></td>
-                            <td><?= e(!empty($linea['fecha_valor']) ? formato_fecha((string) $linea['fecha_valor']) : '') ?></td>
+                            <td class="col-fecha-valor"><?= e(!empty($linea['fecha_valor']) ? formato_fecha((string) $linea['fecha_valor']) : '') ?></td>
                             <?php
                             $descripcionVisible = trim((string) ($linea['descripcion'] ?? ''));
                             $tieneColumnas = $descripcionVisible !== ''

@@ -7,7 +7,7 @@ $hayFiltro = (int) $filtros['anio'] > 0
     || (string) $filtros['q'] !== '';
 $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
 ?>
-<div class="card">
+<div class="card card-resumen-vista">
     <div class="card-header">
         <h3 class="card-title"><?= e((string) $resumen['archivo_original']) ?></h3>
         <div class="card-tools d-flex align-items-center gap-2">
@@ -24,7 +24,7 @@ $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
             </form>
         </div>
     </div>
-    <div class="card-body border-bottom">
+    <div class="card-body border-bottom filtros-resumen-fijos">
         <form class="formulario-filtro-resumen" method="get" action="<?= e($urlVer) ?>">
             <input type="hidden" name="id" value="<?= (int) $resumen['id'] ?>">
             <div class="d-flex flex-wrap gap-2 align-items-end mb-2">
@@ -85,16 +85,17 @@ $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
             </div>
         </form>
     </div>
-    <div class="card-body table-responsive p-0">
+    <div class="card-body table-responsive p-0 tabla-resumen-scroll">
         <table class="table table-sm table-hover table-striped align-middle mb-0 tabla-resumen-banco">
             <thead>
                 <tr>
                     <th>Fecha</th>
                     <th>Descripción</th>
+                    <th class="text-end col-importe-unico">Importe</th>
+                    <th class="text-end col-cargo">Cargo</th>
+                    <th class="text-end col-abono">Abono</th>
                     <th>Causal</th>
                     <th>Moneda</th>
-                    <th class="text-end">Cargo</th>
-                    <th class="text-end">Abono</th>
                     <th>Hora</th>
                     <th>Nro. operación</th>
                     <th>Cuenta</th>
@@ -106,7 +107,7 @@ $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
             <tbody>
                 <?php if ($operaciones === []): ?>
                     <tr>
-                        <td colspan="12" class="text-center text-secondary py-2">
+                        <td colspan="13" class="text-center text-secondary py-2">
                             <?= $hayFiltro ? 'No hay operaciones con esos filtros.' : 'Este PDF no tiene operaciones guardadas.' ?>
                         </td>
                     </tr>
@@ -122,14 +123,25 @@ $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
                             $relacionTexto = 'Cobro ' . (string) ($operacion['cobro_cliente'] ?? '');
                             $relacionUrl = url_app('cobro_ver.php?id=' . (int) $operacion['cobro_id']);
                         }
+                        $cargoValor = $operacion['cargo'] ?? null;
+                        $abonoValor = $operacion['abono'] ?? null;
+                        if ($cargoValor === null && $abonoValor === null && isset($operacion['monto']) && $operacion['monto'] !== null) {
+                            if (($operacion['causal'] ?? '') === 'CARGO') {
+                                $cargoValor = $operacion['monto'];
+                            } elseif (($operacion['causal'] ?? '') === 'ABONO') {
+                                $abonoValor = $operacion['monto'];
+                            }
+                        }
+                        $importeValor = $abonoValor ?? $cargoValor ?? ($operacion['monto'] ?? null);
                         ?>
                         <tr>
                             <td><?= e(!empty($operacion['fecha']) ? formato_fecha((string) $operacion['fecha']) : '') ?></td>
                             <td class="col-texto"><?= e((string) ($operacion['descripcion'] ?? '')) ?></td>
+                            <td class="text-end col-importe col-importe-unico"><?= e(estado_cuenta_importe($importeValor !== null ? (float) $importeValor : null)) ?></td>
+                            <td class="text-end col-importe col-cargo"><?= e(estado_cuenta_importe($cargoValor !== null ? (float) $cargoValor : null)) ?></td>
+                            <td class="text-end col-importe col-abono"><?= e(estado_cuenta_importe($abonoValor !== null ? (float) $abonoValor : null)) ?></td>
                             <td><?= e((string) ($operacion['causal'] ?? '')) ?></td>
                             <td><?= e((string) ($operacion['moneda'] ?? '')) ?></td>
-                            <td class="text-end"><?= e(estado_cuenta_importe(isset($operacion['cargo']) && $operacion['cargo'] !== null ? (float) $operacion['cargo'] : null)) ?></td>
-                            <td class="text-end"><?= e(estado_cuenta_importe(isset($operacion['abono']) && $operacion['abono'] !== null ? (float) $operacion['abono'] : null)) ?></td>
                             <td><?= e((string) ($operacion['hora'] ?? '')) ?></td>
                             <td><?= e((string) ($operacion['nro_operacion'] ?? '')) ?></td>
                             <td><?= e((string) ($operacion['cuenta'] ?? '')) ?></td>
