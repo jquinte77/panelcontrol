@@ -610,6 +610,7 @@ function estado_cuenta_pdf_resumen_lineas(array $fragmentos): array
         return [];
     }
 
+    $cabeceras = estado_cuenta_pdf_cabeceras_resumen($fragmentos);
     $filas = [];
     foreach ($fragmentos as $fragmento) {
         $texto = trim(preg_replace('/\s+/u', ' ', (string) ($fragmento['texto'] ?? '')) ?? '');
@@ -619,9 +620,18 @@ function estado_cuenta_pdf_resumen_lineas(array $fragmentos): array
         $pagina = (int) ($fragmento['pagina'] ?? 1);
         $y = (float) ($fragmento['y'] ?? 0);
         $clave = $pagina . ':' . (string) round($y, 0);
+        $x = (float) ($fragmento['x'] ?? 0);
+        $columna = $cabeceras === []
+            ? estado_cuenta_pdf_columna_resumen($x)
+            : estado_cuenta_pdf_ajustar_columna_resumen(
+                estado_cuenta_pdf_columna_por_cabeceras($x, $cabeceras),
+                $texto,
+                $x,
+                $cabeceras
+            );
         $filas[$clave]['pagina'] = $pagina;
         $filas[$clave]['y'] = $y;
-        $filas[$clave]['cols'][estado_cuenta_pdf_columna_resumen((float) ($fragmento['x'] ?? 0))][] = $texto;
+        $filas[$clave]['cols'][$columna][] = $texto;
     }
 
     $operaciones = [];
@@ -676,7 +686,7 @@ function estado_cuenta_pdf_resumen_lineas(array $fragmentos): array
         $nro = estado_cuenta_pdf_unir_columna($operacion['cols']['nro_operacion'] ?? [], '');
         $cuenta = estado_cuenta_pdf_normalizar_cuenta(estado_cuenta_pdf_unir_columna($operacion['cols']['cuenta'] ?? [], ''));
         $nombre = estado_cuenta_pdf_unir_columna($operacion['cols']['nombre'] ?? [], ' ');
-        $monto = $montoTexto !== '' ? estado_cuenta_monto_decimal($montoTexto) : null;
+        $monto = preg_match('/\d/', $montoTexto) === 1 ? estado_cuenta_monto_decimal($montoTexto) : null;
         $cargo = $causal === 'CARGO' ? $monto : null;
         $abono = $causal === 'ABONO' ? $monto : null;
         $texto = trim($fechaTexto . ' ' . $descripcion . ' ' . $causal . ' ' . $moneda . ' ' . $montoTexto . ' ' . $hora . ' ' . $nro . ' ' . $cuenta . ' ' . $nombre);
@@ -717,6 +727,94 @@ function estado_cuenta_pdf_columna_resumen(float $x): string
         $x < 545 => 'cuenta',
         default => 'nombre',
     };
+}
+
+function estado_cuenta_pdf_cabeceras_resumen(array $fragmentos): array
+{
+    $nombres = [
+        'FECHA' => 'fecha',
+        'DESCRIPCION' => 'descripcion',
+        'CAUSAL' => 'causal',
+        'MONEDA' => 'moneda',
+        'MONTO' => 'monto',
+        'HORA' => 'hora',
+        'NRO_OPERACION' => 'nro_operacion',
+        'CUENTA' => 'cuenta',
+        'NOMBRE' => 'nombre',
+    ];
+    $filas = [];
+    foreach ($fragmentos as $fragmento) {
+        $texto = estado_cuenta_pdf_nombre_cabecera((string) ($fragmento['texto'] ?? ''));
+        if (!isset($nombres[$texto])) {
+            continue;
+        }
+        $clave = (int) ($fragmento['pagina'] ?? 1) . ':' . (string) round((float) ($fragmento['y'] ?? 0), 0);
+        $filas[$clave][$nombres[$texto]] = (float) ($fragmento['x'] ?? 0);
+    }
+
+    foreach ($filas as $columnas) {
+        if (!isset($columnas['fecha'], $columnas['descripcion'], $columnas['causal'], $columnas['moneda'], $columnas['monto'], $columnas['hora'])) {
+            continue;
+        }
+        $cabeceras = [];
+        foreach ($columnas as $columna => $x) {
+            $cabeceras[] = ['columna' => $columna, 'x' => $x];
+        }
+        usort($cabeceras, static fn(array $a, array $b): int => $a['x'] <=> $b['x']);
+
+        return $cabeceras;
+    }
+
+    return [];
+}
+
+function estado_cuenta_pdf_nombre_cabecera(string $texto): string
+{
+    $texto = strtoupper(trim($texto));
+    $texto = strtr($texto, [
+        'Á' => 'A',
+        'É' => 'E',
+        'Í' => 'I',
+        'Ó' => 'O',
+        'Ú' => 'U',
+    ]);
+
+    return $texto;
+}
+
+function estado_cuenta_pdf_ajustar_columna_resumen(string $columna, string $texto, float $x, array $cabeceras): string
+{
+    $texto = strtoupper(trim($texto));
+    $causalX = null;
+    foreach ($cabeceras as $cabecera) {
+        if (($cabecera['columna'] ?? '') === 'causal') {
+            $causalX = (float) $cabecera['x'];
+            break;
+        }
+    }
+    if (($texto === 'ABONO' || $texto === 'CARGO') && $causalX !== null && abs($x - $causalX) <= 30) {
+        return 'causal';
+    }
+    if ($columna === 'causal' && $causalX !== null && $x < $causalX - 8) {
+        return 'descripcion';
+    }
+
+    return $columna;
+}
+
+function estado_cuenta_pdf_columna_por_cabeceras(float $x, array $cabeceras): string
+{
+    $elegida = (string) $cabeceras[0]['columna'];
+    $total = count($cabeceras);
+    for ($i = 1; $i < $total; $i++) {
+        $limite = ((float) $cabeceras[$i - 1]['x'] + (float) $cabeceras[$i]['x']) / 2;
+        if ($x < $limite) {
+            return $elegida;
+        }
+        $elegida = (string) $cabeceras[$i]['columna'];
+    }
+
+    return $elegida;
 }
 
 function estado_cuenta_pdf_unir_columna(array $textos, string $separador): string

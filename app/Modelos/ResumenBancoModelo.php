@@ -539,6 +539,86 @@ function resumen_banco_relacionar_automatico(int $resumenId): int
     return count($asignadas);
 }
 
+function resumen_banco_reparar_importes(int $id): void
+{
+    resumen_banco_asegurar_tablas();
+
+    $conteo = db()->prepare(
+        'SELECT COUNT(*) AS total,
+                SUM(monto IS NULL OR monto = 0) AS sin_importe,
+                SUM(causal IS NULL OR causal NOT IN (\'ABONO\', \'CARGO\')) AS causal_rara
+         FROM resumen_banco_operaciones
+         WHERE resumen_id = :resumen_id'
+    );
+    $conteo->execute(['resumen_id' => $id]);
+    $fila = $conteo->fetch();
+    $total = (int) ($fila['total'] ?? 0);
+    $sinImporte = (int) ($fila['sin_importe'] ?? 0);
+    $causalRara = (int) ($fila['causal_rara'] ?? 0);
+    if ($total === 0 || ($sinImporte !== $total && $causalRara === 0)) {
+        return;
+    }
+
+    $resumen = resumen_banco_por_id($id);
+    $ruta = $resumen !== null ? resumen_banco_ruta($resumen) : null;
+    if ($ruta === null) {
+        return;
+    }
+
+    $extraido = estado_cuenta_pdf_extraer_resumen($ruta);
+    $lineas = $extraido['lineas'] ?? [];
+    if (empty($extraido['ok']) || count($lineas) !== $total) {
+        return;
+    }
+
+    $ids = db()->prepare(
+        'SELECT id
+         FROM resumen_banco_operaciones
+         WHERE resumen_id = :resumen_id
+         ORDER BY pagina, numero, id'
+    );
+    $ids->execute(['resumen_id' => $id]);
+    $operaciones = $ids->fetchAll();
+    if (count($operaciones) !== count($lineas)) {
+        return;
+    }
+
+    $actualizar = db()->prepare(
+        'UPDATE resumen_banco_operaciones
+         SET fecha = :fecha,
+             descripcion = :descripcion,
+             causal = :causal,
+             moneda = :moneda,
+             monto = :monto,
+             cargo = :cargo,
+             abono = :abono,
+             hora = :hora,
+             nro_operacion = :nro_operacion,
+             cuenta = :cuenta,
+             nombre = :nombre,
+             texto = :texto
+         WHERE id = :id'
+    );
+
+    foreach ($lineas as $indice => $linea) {
+        $actualizar->execute([
+            'id' => (int) $operaciones[$indice]['id'],
+            'fecha' => $linea['fecha'] ?? null,
+            'descripcion' => $linea['descripcion'] ?? null,
+            'causal' => $linea['causal'] ?? null,
+            'moneda' => $linea['moneda'] ?? null,
+            'monto' => $linea['monto'] ?? null,
+            'cargo' => $linea['cargo'] ?? null,
+            'abono' => $linea['abono'] ?? null,
+            'hora' => $linea['hora'] ?? null,
+            'nro_operacion' => $linea['nro_operacion'] ?? null,
+            'cuenta' => $linea['cuenta_mov'] ?? null,
+            'nombre' => $linea['nombre'] ?? null,
+            'texto' => mb_substr((string) ($linea['texto'] ?? ''), 0, 1000),
+        ]);
+    }
+}
+
 function resumen_banco_eliminar(int $id): void
 {
     $resumen = resumen_banco_por_id($id);

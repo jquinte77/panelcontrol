@@ -105,6 +105,12 @@ final class ResumenBancoControlador
         }
 
         try {
+            resumen_banco_reparar_importes($id);
+        } catch (Throwable $e) {
+            error_log('No se pudieron corregir los importes del resumen: ' . $e->getMessage());
+        }
+
+        try {
             resumen_banco_relacionar_automatico($id);
         } catch (Throwable $e) {
             error_log('No se pudieron relacionar las operaciones del resumen: ' . $e->getMessage());

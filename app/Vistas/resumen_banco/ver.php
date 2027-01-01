@@ -126,9 +126,10 @@ $urlVer = url_app('resumen_banco_ver.php?id=' . (int) $resumen['id']);
                         $cargoValor = $operacion['cargo'] ?? null;
                         $abonoValor = $operacion['abono'] ?? null;
                         if ($cargoValor === null && $abonoValor === null && isset($operacion['monto']) && $operacion['monto'] !== null) {
-                            if (($operacion['causal'] ?? '') === 'CARGO') {
+                            $causalTexto = strtoupper((string) ($operacion['causal'] ?? ''));
+                            if (str_contains($causalTexto, 'CARGO')) {
                                 $cargoValor = $operacion['monto'];
-                            } elseif (($operacion['causal'] ?? '') === 'ABONO') {
+                            } elseif (str_contains($causalTexto, 'ABONO')) {
                                 $abonoValor = $operacion['monto'];
                             }
                         }
