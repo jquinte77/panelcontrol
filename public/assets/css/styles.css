@@ -760,6 +760,15 @@ form:has(input[name="comprobante"]) {
     min-width: 10rem;
 }
 
+.fila-buscar-resumen .form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.fila-buscar-resumen .btn {
+    flex: 0 0 auto;
+}
+
 .vista-compacta .tabla-estado-cuenta .col-texto {
     white-space: normal;
     min-width: 12rem;

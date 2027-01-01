@@ -102,6 +102,9 @@ $mapa = [
     'estado_cuenta_archivo.php' => [EstadoCuentaControlador::class, 'archivo'],
     'resumen_banco.php' => [ResumenBancoControlador::class, 'listado'],
     'resumen_banco_ver.php' => [ResumenBancoControlador::class, 'ver'],
+    'resumen_banco_relacionar.php' => [ResumenBancoControlador::class, 'relacionar'],
+    'resumen_banco_relacion_guardar.php' => [ResumenBancoControlador::class, 'relacionGuardar'],
+    'resumen_banco_relacion_quitar.php' => [ResumenBancoControlador::class, 'relacionQuitar'],
     'resumen_banco_eliminar.php' => [ResumenBancoControlador::class, 'eliminar'],
     'resumen_banco_archivo.php' => [ResumenBancoControlador::class, 'archivo'],
 ];

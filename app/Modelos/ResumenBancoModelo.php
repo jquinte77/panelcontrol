@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once dirname(__DIR__) . '/bootstrap.php';
 require_once dirname(__DIR__) . '/Servicios/EstadoCuentaPdfServicio.php';
+require_once dirname(__DIR__) . '/Servicios/ResumenBancoRelacionServicio.php';
 require_once __DIR__ . '/EstadoCuentaModelo.php';
 
 const RESUMEN_BANCO_MAX_BYTES = 15728640;
@@ -57,6 +58,20 @@ function resumen_banco_asegurar_tablas(): void
           DEFAULT CHARSET=utf8mb4
           COLLATE=utf8mb4_unicode_ci'
     );
+
+    resumen_banco_asegurar_columna('factura_id', 'INT UNSIGNED NULL AFTER texto');
+    resumen_banco_asegurar_columna('cobro_id', 'INT UNSIGNED NULL AFTER factura_id');
+    resumen_banco_asegurar_columna('relacion_origen', 'VARCHAR(20) NULL AFTER cobro_id');
+}
+
+function resumen_banco_asegurar_columna(string $columna, string $definicion): void
+{
+    $stmt = db()->query('SHOW COLUMNS FROM resumen_banco_operaciones LIKE ' . db()->quote($columna));
+    if ($stmt !== false && $stmt->fetch()) {
+        return;
+    }
+
+    db()->exec('ALTER TABLE resumen_banco_operaciones ADD COLUMN ' . $columna . ' ' . $definicion);
 }
 
 function resumen_banco_carpeta(): string
@@ -106,19 +121,144 @@ function resumen_banco_por_id(int $id): ?array
     return $fila ?: null;
 }
 
-function resumen_banco_operaciones(int $resumenId): array
+function resumen_banco_operaciones(int $resumenId, array $filtros = []): array
+{
+    resumen_banco_asegurar_tablas();
+
+    $sql = 'SELECT o.id, o.pagina, o.numero, o.fecha, o.descripcion, o.causal, o.moneda, o.monto, o.cargo, o.abono,
+                   o.hora, o.nro_operacion, o.cuenta, o.nombre, o.texto, o.factura_id, o.cobro_id, o.relacion_origen,
+                   f.serie_numero AS factura_serie, f.cliente_razon_social AS factura_cliente, f.total AS factura_total,
+                   co.concepto AS cobro_concepto, co.fecha_vencimiento AS cobro_vencimiento, co.monto AS cobro_monto,
+                   c.razon_social AS cobro_cliente
+            FROM resumen_banco_operaciones o
+            LEFT JOIN facturas f ON f.id = o.factura_id
+            LEFT JOIN cobros co ON co.id = o.cobro_id
+            LEFT JOIN clientes c ON c.id = co.cliente_id
+            WHERE o.resumen_id = :resumen_id';
+    $params = ['resumen_id' => $resumenId];
+
+    $anio = (int) ($filtros['anio'] ?? 0);
+    $mes = (int) ($filtros['mes'] ?? 0);
+    $causal = strtoupper(trim((string) ($filtros['causal'] ?? '')));
+    $relacion = trim((string) ($filtros['relacion'] ?? ''));
+    $busqueda = trim((string) ($filtros['q'] ?? ''));
+
+    if ($anio > 0) {
+        $sql .= ' AND YEAR(o.fecha) = :anio';
+        $params['anio'] = $anio;
+    }
+    if ($mes >= 1 && $mes <= 12) {
+        $sql .= ' AND MONTH(o.fecha) = :mes';
+        $params['mes'] = $mes;
+    }
+    if ($causal === 'ABONO' || $causal === 'CARGO') {
+        $sql .= ' AND o.causal = :causal';
+        $params['causal'] = $causal;
+    }
+    if ($relacion === 'factura') {
+        $sql .= ' AND o.factura_id IS NOT NULL';
+    } elseif ($relacion === 'cobro') {
+        $sql .= ' AND o.cobro_id IS NOT NULL';
+    } elseif ($relacion === 'si') {
+        $sql .= ' AND (o.factura_id IS NOT NULL OR o.cobro_id IS NOT NULL)';
+    } elseif ($relacion === 'no') {
+        $sql .= ' AND o.factura_id IS NULL AND o.cobro_id IS NULL';
+    }
+    if ($busqueda !== '') {
+        $sql .= ' AND (o.descripcion LIKE :q_desc
+                    OR o.nombre LIKE :q_nombre
+                    OR o.nro_operacion LIKE :q_nro
+                    OR o.cuenta LIKE :q_cuenta
+                    OR o.texto LIKE :q_texto
+                    OR f.serie_numero LIKE :q_serie
+                    OR f.cliente_razon_social LIKE :q_factura
+                    OR c.razon_social LIKE :q_cobro
+                    OR co.concepto LIKE :q_concepto)';
+        $like = '%' . $busqueda . '%';
+        $params['q_desc'] = $like;
+        $params['q_nombre'] = $like;
+        $params['q_nro'] = $like;
+        $params['q_cuenta'] = $like;
+        $params['q_texto'] = $like;
+        $params['q_serie'] = $like;
+        $params['q_factura'] = $like;
+        $params['q_cobro'] = $like;
+        $params['q_concepto'] = $like;
+    }
+
+    $sql .= ' ORDER BY o.fecha ASC, o.numero ASC, o.id ASC';
+    $stmt = db()->prepare($sql);
+    $stmt->execute($params);
+
+    return $stmt->fetchAll();
+}
+
+function resumen_banco_operacion_por_id(int $id): ?array
 {
     resumen_banco_asegurar_tablas();
 
     $stmt = db()->prepare(
-        'SELECT id, pagina, numero, fecha, descripcion, causal, moneda, monto, cargo, abono, hora, nro_operacion, cuenta, nombre, texto
+        'SELECT id, resumen_id, fecha, descripcion, causal, moneda, monto, abono, nombre, factura_id, cobro_id, relacion_origen
          FROM resumen_banco_operaciones
-         WHERE resumen_id = :resumen_id
-         ORDER BY fecha ASC, numero ASC, id ASC'
+         WHERE id = :id
+         LIMIT 1'
+    );
+    $stmt->execute(['id' => $id]);
+    $fila = $stmt->fetch();
+
+    return $fila ?: null;
+}
+
+function resumen_banco_anios_operaciones(int $resumenId): array
+{
+    resumen_banco_asegurar_tablas();
+
+    $stmt = db()->prepare(
+        'SELECT DISTINCT YEAR(fecha) AS anio
+         FROM resumen_banco_operaciones
+         WHERE resumen_id = :resumen_id AND fecha IS NOT NULL
+         ORDER BY anio DESC'
     );
     $stmt->execute(['resumen_id' => $resumenId]);
 
-    return $stmt->fetchAll();
+    return array_map('intval', $stmt->fetchAll(PDO::FETCH_COLUMN));
+}
+
+function resumen_banco_meses(): array
+{
+    return [
+        1 => 'Enero',
+        2 => 'Febrero',
+        3 => 'Marzo',
+        4 => 'Abril',
+        5 => 'Mayo',
+        6 => 'Junio',
+        7 => 'Julio',
+        8 => 'Agosto',
+        9 => 'Septiembre',
+        10 => 'Octubre',
+        11 => 'Noviembre',
+        12 => 'Diciembre',
+    ];
+}
+
+function resumen_banco_guardar_relacion(int $operacionId, ?int $facturaId, ?int $cobroId, string $origen): void
+{
+    resumen_banco_asegurar_tablas();
+
+    $stmt = db()->prepare(
+        'UPDATE resumen_banco_operaciones
+         SET factura_id = :factura_id,
+             cobro_id = :cobro_id,
+             relacion_origen = :relacion_origen
+         WHERE id = :id'
+    );
+    $stmt->execute([
+        'factura_id' => $facturaId,
+        'cobro_id' => $cobroId,
+        'relacion_origen' => $origen,
+        'id' => $operacionId,
+    ]);
 }
 
 function resumen_banco_ruta(array $resumen): ?string
@@ -290,6 +430,113 @@ function resumen_banco_insertar_operaciones(PDO $pdo, array $lote): void
          VALUES ' . $marcas
     );
     $stmt->execute($valores);
+}
+
+function resumen_banco_documentos_relacion(): array
+{
+    $facturas = [];
+    $pagosFactura = [];
+    if (esquema_tabla_existe_resumen('facturas')) {
+        if (esquema_tabla_existe_resumen('factura_pagos')) {
+            foreach (db()->query('SELECT factura_id, fecha_pago, monto FROM factura_pagos WHERE factura_id IS NOT NULL') as $pago) {
+                $pagosFactura[(int) $pago['factura_id']][] = [
+                    'fecha' => (string) $pago['fecha_pago'],
+                    'monto' => (float) $pago['monto'],
+                ];
+            }
+        }
+        foreach (db()->query('SELECT id, serie_numero, fecha_emision, total, moneda, cliente_razon_social FROM facturas ORDER BY fecha_emision DESC, id DESC') as $factura) {
+            $id = (int) $factura['id'];
+            $facturas[] = [
+                'id' => $id,
+                'fecha' => (string) $factura['fecha_emision'],
+                'total' => (float) $factura['total'],
+                'moneda' => (string) $factura['moneda'],
+                'cliente' => (string) $factura['cliente_razon_social'],
+                'pagos' => $pagosFactura[$id] ?? [],
+                'etiqueta' => 'Factura ' . $factura['serie_numero'] . ' · ' . $factura['cliente_razon_social'] . ' · ' . number_format((float) $factura['total'], 2, '.', ','),
+            ];
+        }
+    }
+
+    $cobros = [];
+    $pagosCobro = [];
+    if (esquema_tabla_existe_resumen('cobros')) {
+        if (esquema_tabla_existe_resumen('cobro_pagos')) {
+            foreach (db()->query('SELECT cobro_id, fecha_pago, monto FROM cobro_pagos') as $pago) {
+                $pagosCobro[(int) $pago['cobro_id']][] = [
+                    'fecha' => (string) $pago['fecha_pago'],
+                    'monto' => (float) $pago['monto'],
+                ];
+            }
+        }
+        $sql = 'SELECT co.id, co.concepto, co.fecha_vencimiento, co.monto, co.moneda, c.razon_social
+                FROM cobros co
+                INNER JOIN clientes c ON c.id = co.cliente_id
+                ORDER BY co.fecha_vencimiento DESC, co.id DESC';
+        foreach (db()->query($sql) as $cobro) {
+            $id = (int) $cobro['id'];
+            $cobros[] = [
+                'id' => $id,
+                'fecha' => (string) $cobro['fecha_vencimiento'],
+                'monto' => (float) $cobro['monto'],
+                'moneda' => (string) $cobro['moneda'],
+                'cliente' => (string) $cobro['razon_social'],
+                'pagos' => $pagosCobro[$id] ?? [],
+                'etiqueta' => 'Cobro ' . formato_fecha((string) $cobro['fecha_vencimiento']) . ' · ' . $cobro['razon_social'] . ' · ' . number_format((float) $cobro['monto'], 2, '.', ','),
+            ];
+        }
+    }
+
+    return ['facturas' => $facturas, 'cobros' => $cobros];
+}
+
+function esquema_tabla_existe_resumen(string $tabla): bool
+{
+    $stmt = db()->prepare(
+        'SELECT COUNT(*)
+         FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND TABLE_NAME = :tabla'
+    );
+    $stmt->execute(['tabla' => $tabla]);
+
+    return (int) $stmt->fetchColumn() > 0;
+}
+
+function resumen_banco_relacionar_automatico(int $resumenId): int
+{
+    resumen_banco_asegurar_tablas();
+    $documentos = resumen_banco_documentos_relacion();
+    $operaciones = resumen_banco_operaciones($resumenId);
+
+    $ocupados = [];
+    foreach ($operaciones as $operacion) {
+        if (!empty($operacion['factura_id'])) {
+            $ocupados['factura:' . (int) $operacion['factura_id']] = true;
+        }
+        if (!empty($operacion['cobro_id'])) {
+            $ocupados['cobro:' . (int) $operacion['cobro_id']] = true;
+        }
+    }
+
+    $asignadas = resumen_banco_asignar_relaciones(
+        $operaciones,
+        $documentos['facturas'],
+        $documentos['cobros'],
+        $ocupados
+    );
+
+    foreach ($asignadas as $asignada) {
+        resumen_banco_guardar_relacion(
+            (int) $asignada['operacion_id'],
+            $asignada['tipo'] === 'factura' ? (int) $asignada['documento_id'] : null,
+            $asignada['tipo'] === 'cobro' ? (int) $asignada['documento_id'] : null,
+            'automatica'
+        );
+    }
+
+    return count($asignadas);
 }
 
 function resumen_banco_eliminar(int $id): void

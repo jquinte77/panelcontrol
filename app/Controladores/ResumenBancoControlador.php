@@ -6,6 +6,34 @@ require_once dirname(__DIR__) . '/auth.php';
 require_once dirname(__DIR__) . '/Modelos/ResumenBancoModelo.php';
 require_once dirname(__DIR__) . '/Modelos/EstadoCuentaModelo.php';
 
+function resumen_banco_filtros_ver(): array
+{
+    $fuente = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : $_GET;
+    $causal = strtoupper(trim((string) ($fuente['causal'] ?? '')));
+    $relacion = trim((string) ($fuente['relacion'] ?? ''));
+
+    return [
+        'anio' => (int) ($fuente['anio'] ?? 0),
+        'mes' => (int) ($fuente['mes'] ?? 0),
+        'causal' => in_array($causal, ['ABONO', 'CARGO'], true) ? $causal : '',
+        'relacion' => in_array($relacion, ['si', 'no', 'factura', 'cobro'], true) ? $relacion : '',
+        'q' => trim((string) ($fuente['q'] ?? '')),
+    ];
+}
+
+function resumen_banco_url_ver(int $id): string
+{
+    $filtros = resumen_banco_filtros_ver();
+    $query = ['id' => $id];
+    foreach ($filtros as $campo => $valor) {
+        if ($valor !== '' && $valor !== 0) {
+            $query[$campo] = $valor;
+        }
+    }
+
+    return 'resumen_banco_ver.php?' . http_build_query($query);
+}
+
 final class ResumenBancoControlador
 {
     public static function listado(): void
@@ -76,14 +104,110 @@ final class ResumenBancoControlador
             redirect('resumen_banco.php');
         }
 
+        try {
+            resumen_banco_relacionar_automatico($id);
+        } catch (Throwable $e) {
+            error_log('No se pudieron relacionar las operaciones del resumen: ' . $e->getMessage());
+        }
+
+        $filtros = resumen_banco_filtros_ver();
+        $documentos = ['facturas' => [], 'cobros' => []];
+        try {
+            $documentos = resumen_banco_documentos_relacion();
+        } catch (Throwable $e) {
+            error_log('No se pudieron leer facturas y cobros para el resumen: ' . $e->getMessage());
+        }
+
         vista_panel('resumen_banco/ver', [
             'usuario' => $usuario,
             'resumen' => $resumen,
-            'operaciones' => resumen_banco_operaciones($id),
+            'operaciones' => resumen_banco_operaciones($id, $filtros),
+            'totalOperaciones' => (int) $resumen['total_operaciones'],
+            'filtros' => $filtros,
+            'anios' => resumen_banco_anios_operaciones($id),
+            'meses' => resumen_banco_meses(),
+            'facturas' => $documentos['facturas'],
+            'cobros' => $documentos['cobros'],
             'tituloPagina' => 'Operaciones del resumen',
             'subtituloPagina' => (string) $resumen['archivo_original'],
             'menuUrlActiva' => 'resumen_banco.php',
         ]);
+    }
+
+    public static function relacionar(): void
+    {
+        requerir_login();
+        $id = (int) ($_POST['id'] ?? $_GET['id'] ?? 0);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
+            redirect('resumen_banco_ver.php?id=' . $id);
+        }
+
+        try {
+            $cantidad = resumen_banco_relacionar_automatico($id);
+            flash('success', $cantidad === 1 ? 'Se relacionó 1 operación.' : 'Se relacionaron ' . $cantidad . ' operaciones.');
+        } catch (Throwable $e) {
+            error_log('Error al relacionar resumen: ' . $e->getMessage());
+            flash('danger', 'No se pudieron relacionar las operaciones.');
+        }
+
+        redirect(resumen_banco_url_ver($id));
+    }
+
+    public static function relacionGuardar(): void
+    {
+        requerir_login();
+        $resumenId = (int) ($_POST['resumen_id'] ?? 0);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
+            redirect('resumen_banco_ver.php?id=' . $resumenId);
+        }
+
+        $operacionId = (int) ($_POST['operacion_id'] ?? 0);
+        $tipo = (string) ($_POST['tipo'] ?? '');
+        $documentoId = (int) ($_POST['documento_id'] ?? 0);
+        $operacion = $operacionId > 0 ? resumen_banco_operacion_por_id($operacionId) : null;
+
+        if ($operacion === null || (int) $operacion['resumen_id'] !== $resumenId) {
+            flash('danger', 'La operación no existe.');
+            redirect('resumen_banco_ver.php?id=' . $resumenId);
+        }
+
+        if ($tipo === 'factura' && $documentoId > 0) {
+            resumen_banco_guardar_relacion($operacionId, $documentoId, null, 'manual');
+            flash('success', 'Operación relacionada con la factura.');
+        } elseif ($tipo === 'cobro' && $documentoId > 0) {
+            resumen_banco_guardar_relacion($operacionId, null, $documentoId, 'manual');
+            flash('success', 'Operación relacionada con el cobro.');
+        } else {
+            flash('danger', 'Elige una factura o un cobro.');
+        }
+
+        redirect(resumen_banco_url_ver($resumenId));
+    }
+
+    public static function relacionQuitar(): void
+    {
+        requerir_login();
+        $resumenId = (int) ($_POST['resumen_id'] ?? 0);
+
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !csrf_verify((string) ($_POST['csrf_token'] ?? ''))) {
+            flash('danger', 'La sesión del formulario expiró. Inténtalo de nuevo.');
+            redirect('resumen_banco_ver.php?id=' . $resumenId);
+        }
+
+        $operacionId = (int) ($_POST['operacion_id'] ?? 0);
+        $operacion = $operacionId > 0 ? resumen_banco_operacion_por_id($operacionId) : null;
+        if ($operacion === null || (int) $operacion['resumen_id'] !== $resumenId) {
+            flash('danger', 'La operación no existe.');
+            redirect('resumen_banco_ver.php?id=' . $resumenId);
+        }
+
+        resumen_banco_guardar_relacion($operacionId, null, null, 'omitida');
+        flash('success', 'Se quitó la relación.');
+        redirect(resumen_banco_url_ver($resumenId));
     }
 
     public static function eliminar(): void
