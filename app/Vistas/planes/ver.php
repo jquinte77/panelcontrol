@@ -8,36 +8,36 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small ficha-datos">
-                                <dt class="col-sm-3">Cliente</dt>
-                                <dd class="col-sm-9">
+                            <dl class="mb-0 small ficha-datos">
+                                <dt>Cliente</dt>
+                                <dd>
                                     <a href="<?= e(url_app('cliente_ver.php?id=' . (int) $plan['cliente_id'])) ?>"><?= e($plan['razon_social']) ?></a>
                                     <span class="text-secondary"> · <?= e($plan['ruc']) ?></span>
                                 </dd>
-                                <dt class="col-sm-3">Concepto</dt>
-                                <dd class="col-sm-9"><?= e($plan['concepto']) ?></dd>
-                                <dt class="col-sm-3">Monto</dt>
-                                <dd class="col-sm-9"><?= e(plan_formato_monto((string) $plan['monto'], (string) $plan['moneda'])) ?></dd>
-                                <dt class="col-sm-3">Moneda</dt>
-                                <dd class="col-sm-9"><?= e($plan['moneda']) ?></dd>
-                                <dt class="col-sm-3">Periodicidad</dt>
-                                <dd class="col-sm-9"><?= e(plan_etiqueta_periodicidad((string) $plan['periodicidad'])) ?></dd>
-                                <dt class="col-sm-3">Día de vencimiento</dt>
-                                <dd class="col-sm-9"><?= (int) $plan['dia_vencimiento'] ?></dd>
-                                <dt class="col-sm-3">Fecha de inicio</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $plan['fecha_inicio'])) ?></dd>
-                                <dt class="col-sm-3">Aviso</dt>
-                                <dd class="col-sm-9"><?= (int) $plan['dias_aviso'] ?> días antes</dd>
-                                <dt class="col-sm-3">Estado</dt>
-                                <dd class="col-sm-9">
+                                <dt>Concepto</dt>
+                                <dd><?= e($plan['concepto']) ?></dd>
+                                <dt>Monto</dt>
+                                <dd><?= e(plan_formato_monto((string) $plan['monto'], (string) $plan['moneda'])) ?></dd>
+                                <dt>Moneda</dt>
+                                <dd><?= e($plan['moneda']) ?></dd>
+                                <dt>Periodicidad</dt>
+                                <dd><?= e(plan_etiqueta_periodicidad((string) $plan['periodicidad'])) ?></dd>
+                                <dt>Día de vencimiento</dt>
+                                <dd><?= (int) $plan['dia_vencimiento'] ?></dd>
+                                <dt>Fecha de inicio</dt>
+                                <dd><?= e(formato_fecha((string) $plan['fecha_inicio'])) ?></dd>
+                                <dt>Aviso</dt>
+                                <dd><?= (int) $plan['dias_aviso'] ?> días antes</dd>
+                                <dt>Estado</dt>
+                                <dd>
                                     <span class="badge <?= e(plan_clase_estado((string) $plan['estado'])) ?>">
                                         <?= e(plan_etiqueta_estado((string) $plan['estado'])) ?>
                                     </span>
                                 </dd>
-                                <dt class="col-sm-3">Registrado</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $plan['created_at'], true)) ?></dd>
-                                <dt class="col-sm-3">Actualizado</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $plan['updated_at'], true)) ?></dd>
+                                <dt>Registrado</dt>
+                                <dd><?= e(formato_fecha((string) $plan['created_at'], true)) ?></dd>
+                                <dt>Actualizado</dt>
+                                <dd><?= e(formato_fecha((string) $plan['updated_at'], true)) ?></dd>
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">

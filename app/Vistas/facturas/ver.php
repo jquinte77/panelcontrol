@@ -11,59 +11,41 @@
                                 <a href="<?= e(url_app('facturas.php')) ?>" class="btn btn-outline-secondary btn-sm">Volver</a>
                             </div>
                         </div>
-                        <div class="card-body table-responsive p-0">
-                            <table class="table table-sm table-striped mb-0">
-                                <tbody>
-                                    <tr>
-                                        <th>Tipo</th>
-                                        <td><?= e(factura_tipo_nombre((string) $factura['tipo_documento'])) ?></td>
-                                        <th>Serie-número</th>
-                                        <td><?= e((string) $factura['serie_numero']) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Fecha</th>
-                                        <td><?= e(formato_fecha((string) $factura['fecha_emision'])) ?> <?= e((string) ($factura['hora_emision'] ?? '')) ?></td>
-                                        <th>Moneda</th>
-                                        <td><?= e((string) $factura['moneda']) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Emisor</th>
-                                        <td><?= e((string) $factura['emisor_razon_social']) ?></td>
-                                        <th>RUC emisor</th>
-                                        <td><?= e((string) $factura['emisor_ruc']) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Cliente</th>
-                                        <td><?= e((string) $factura['cliente_razon_social']) ?></td>
-                                        <th>Documento</th>
-                                        <td><?= e((string) $factura['cliente_documento']) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Dirección</th>
-                                        <td><?= e((string) ($factura['cliente_direccion'] ?: '—')) ?></td>
-                                        <th>Forma de pago</th>
-                                        <td><?= e((string) ($factura['forma_pago'] ?: '—')) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Gravado</th>
-                                        <td><?= e(factura_monto($factura['gravado'], (string) $factura['moneda'])) ?></td>
-                                        <th>IGV</th>
-                                        <td><?= e(factura_monto($factura['igv'], (string) $factura['moneda'])) ?></td>
-                                    </tr>
-                                    <tr>
-                                        <th>Total</th>
-                                        <td><?= e(factura_monto($factura['total'], (string) $factura['moneda'])) ?></td>
-                                        <th>Archivo</th>
-                                        <td><?= e((string) $factura['archivo_zip']) ?></td>
-                                    </tr>
-                                    <?php if (!empty($factura['nota'])): ?>
-                                        <tr>
-                                            <th>Nota</th>
-                                            <td colspan="3"><?= e((string) $factura['nota']) ?></td>
-                                        </tr>
-                                    <?php endif; ?>
-                                </tbody>
-                            </table>
+                        <div class="card-body">
+                            <dl class="mb-0 small ficha-datos">
+                                <dt>Tipo</dt>
+                                <dd><?= e(factura_tipo_nombre((string) $factura['tipo_documento'])) ?></dd>
+                                <dt>Serie-número</dt>
+                                <dd><?= e((string) $factura['serie_numero']) ?></dd>
+                                <dt>Fecha</dt>
+                                <dd><?= e(formato_fecha((string) $factura['fecha_emision'])) ?> <?= e((string) ($factura['hora_emision'] ?? '')) ?></dd>
+                                <dt>Moneda</dt>
+                                <dd><?= e((string) $factura['moneda']) ?></dd>
+                                <dt>Emisor</dt>
+                                <dd><?= e((string) $factura['emisor_razon_social']) ?></dd>
+                                <dt>RUC emisor</dt>
+                                <dd><?= e((string) $factura['emisor_ruc']) ?></dd>
+                                <dt>Cliente</dt>
+                                <dd><?= e((string) $factura['cliente_razon_social']) ?></dd>
+                                <dt>Documento</dt>
+                                <dd><?= e((string) $factura['cliente_documento']) ?></dd>
+                                <dt>Dirección</dt>
+                                <dd><?= e((string) ($factura['cliente_direccion'] ?: '—')) ?></dd>
+                                <dt>Forma de pago</dt>
+                                <dd><?= e((string) ($factura['forma_pago'] ?: '—')) ?></dd>
+                                <dt>Gravado</dt>
+                                <dd><?= e(factura_monto($factura['gravado'], (string) $factura['moneda'])) ?></dd>
+                                <dt>IGV</dt>
+                                <dd><?= e(factura_monto($factura['igv'], (string) $factura['moneda'])) ?></dd>
+                                <dt>Total</dt>
+                                <dd><?= e(factura_monto($factura['total'], (string) $factura['moneda'])) ?></dd>
+                                <dt>Archivo</dt>
+                                <dd><?= e((string) $factura['archivo_zip']) ?></dd>
+                                <?php if (!empty($factura['nota'])): ?>
+                                    <dt>Nota</dt>
+                                    <dd><?= e((string) $factura['nota']) ?></dd>
+                                <?php endif; ?>
+                            </dl>
                         </div>
                     </div>
 

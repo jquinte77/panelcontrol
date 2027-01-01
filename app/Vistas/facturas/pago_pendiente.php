@@ -10,23 +10,23 @@
             <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
         <?php endif; ?>
 
-        <dl class="row mb-2 small ficha-datos">
-            <dt class="col-sm-3">Fecha</dt>
-            <dd class="col-sm-9"><?= e(formato_fecha((string) $pago['fecha_pago'])) ?></dd>
-            <dt class="col-sm-3">Monto</dt>
-            <dd class="col-sm-9"><?= e(factura_importe($pago['monto'])) ?></dd>
-            <dt class="col-sm-3">Medio</dt>
-            <dd class="col-sm-9"><?= e(cobro_etiqueta_medio((string) $pago['medio_pago'])) ?></dd>
-            <dt class="col-sm-3">Comprobante</dt>
-            <dd class="col-sm-9">
+        <dl class="mb-2 small ficha-datos">
+            <dt>Fecha</dt>
+            <dd><?= e(formato_fecha((string) $pago['fecha_pago'])) ?></dd>
+            <dt>Monto</dt>
+            <dd><?= e(factura_importe($pago['monto'])) ?></dd>
+            <dt>Medio</dt>
+            <dd><?= e(cobro_etiqueta_medio((string) $pago['medio_pago'])) ?></dd>
+            <dt>Comprobante</dt>
+            <dd>
                 <?= e((string) $pago['archivo_original']) ?>
                 <a class="btn btn-outline-primary btn-sm ms-2" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pago['id'])) ?>" target="_blank" rel="noopener">
                     <i class="bi bi-paperclip"></i> Ver
                 </a>
             </dd>
             <?php if (!empty($pago['nota'])): ?>
-                <dt class="col-sm-3">Nota</dt>
-                <dd class="col-sm-9"><?= e((string) $pago['nota']) ?></dd>
+                <dt>Nota</dt>
+                <dd><?= e((string) $pago['nota']) ?></dd>
             <?php endif; ?>
         </dl>
 
@@ -82,11 +82,11 @@
             </div>
             <div class="modal-body">
                 <p class="mb-2">¿Confirmas relacionar este pago con la factura seleccionada?</p>
-                <dl class="row mb-0 small">
-                    <dt class="col-4">Pago</dt>
-                    <dd class="col-8"><?= e(formato_fecha((string) $pago['fecha_pago'])) ?> · <?= e(factura_importe($pago['monto'])) ?></dd>
-                    <dt class="col-4">Factura</dt>
-                    <dd class="col-8" id="confirmarFacturaPago">—</dd>
+                <dl class="mb-0 small ficha-datos">
+                    <dt>Pago</dt>
+                    <dd><?= e(formato_fecha((string) $pago['fecha_pago'])) ?> · <?= e(factura_importe($pago['monto'])) ?></dd>
+                    <dt>Factura</dt>
+                    <dd id="confirmarFacturaPago">—</dd>
                 </dl>
             </div>
             <div class="modal-footer">

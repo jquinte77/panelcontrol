@@ -16,17 +16,17 @@ $mostrarFormulario = $pagoExistente !== null || $saldo > 0;
             <div class="alert alert-danger py-1"><?= e($errores['formulario']) ?></div>
         <?php endif; ?>
 
-        <dl class="row mb-2 small ficha-datos">
-            <dt class="col-sm-3">Factura</dt>
-            <dd class="col-sm-9"><?= e((string) $factura['serie_numero']) ?></dd>
-            <dt class="col-sm-3">Cliente</dt>
-            <dd class="col-sm-9"><?= e((string) $factura['cliente_razon_social']) ?></dd>
-            <dt class="col-sm-3">Total</dt>
-            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($factura['total'])) ?></dd>
-            <dt class="col-sm-3">Pagado</dt>
-            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($montoPagado)) ?></dd>
-            <dt class="col-sm-3">Saldo</dt>
-            <dd class="col-sm-9"><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($saldo)) ?></dd>
+        <dl class="mb-2 small ficha-datos">
+            <dt>Factura</dt>
+            <dd><?= e((string) $factura['serie_numero']) ?></dd>
+            <dt>Cliente</dt>
+            <dd><?= e((string) $factura['cliente_razon_social']) ?></dd>
+            <dt>Total</dt>
+            <dd><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($factura['total'])) ?></dd>
+            <dt>Pagado</dt>
+            <dd><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($montoPagado)) ?></dd>
+            <dt>Saldo</dt>
+            <dd><?= e((string) $factura['moneda']) ?> <?= e(factura_importe($saldo)) ?></dd>
         </dl>
 
         <?php $pagosSinFactura = $pagosSinFactura ?? []; ?>
@@ -209,17 +209,17 @@ $mostrarFormulario = $pagoExistente !== null || $saldo > 0;
             </div>
             <div class="modal-body">
                 <p class="mb-2">¿Confirmas <?= $pagoExistente ? 'la actualización' : 'el registro' ?> del pago de la factura <strong><?= e((string) $factura['serie_numero']) ?></strong>?</p>
-                <dl class="row mb-0 small">
-                    <dt class="col-4">Cliente</dt>
-                    <dd class="col-8"><?= e((string) $factura['cliente_razon_social']) ?></dd>
-                    <dt class="col-4">Fecha</dt>
-                    <dd class="col-8" id="confirmarFechaPago">—</dd>
-                    <dt class="col-4">Monto</dt>
-                    <dd class="col-8" id="confirmarMontoPago">—</dd>
-                    <dt class="col-4">Medio</dt>
-                    <dd class="col-8" id="confirmarMedioPago">—</dd>
-                    <dt class="col-4">Comprobante</dt>
-                    <dd class="col-8" id="confirmarArchivoPago">—</dd>
+                <dl class="mb-0 small ficha-datos">
+                    <dt>Cliente</dt>
+                    <dd><?= e((string) $factura['cliente_razon_social']) ?></dd>
+                    <dt>Fecha</dt>
+                    <dd id="confirmarFechaPago">—</dd>
+                    <dt>Monto</dt>
+                    <dd id="confirmarMontoPago">—</dd>
+                    <dt>Medio</dt>
+                    <dd id="confirmarMedioPago">—</dd>
+                    <dt>Comprobante</dt>
+                    <dd id="confirmarArchivoPago">—</dd>
                 </dl>
             </div>
             <div class="modal-footer">

@@ -79,15 +79,15 @@
             </div>
             <div class="modal-body">
                 <p class="mb-2"><?= !empty($pagoExistente) ? '¿Confirmas la actualización del pago?' : '¿Confirmas el registro del pago? La factura se podrá relacionar después.' ?></p>
-                <dl class="row mb-0 small">
-                    <dt class="col-4">Fecha</dt>
-                    <dd class="col-8" id="confirmarFechaPago">—</dd>
-                    <dt class="col-4">Monto</dt>
-                    <dd class="col-8" id="confirmarMontoPago">—</dd>
-                    <dt class="col-4">Medio</dt>
-                    <dd class="col-8" id="confirmarMedioPago">—</dd>
-                    <dt class="col-4">Comprobante</dt>
-                    <dd class="col-8" id="confirmarArchivoPago">—</dd>
+                <dl class="mb-0 small ficha-datos">
+                    <dt>Fecha</dt>
+                    <dd id="confirmarFechaPago">—</dd>
+                    <dt>Monto</dt>
+                    <dd id="confirmarMontoPago">—</dd>
+                    <dt>Medio</dt>
+                    <dd id="confirmarMedioPago">—</dd>
+                    <dt>Comprobante</dt>
+                    <dd id="confirmarArchivoPago">—</dd>
                 </dl>
             </div>
             <div class="modal-footer">

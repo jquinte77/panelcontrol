@@ -11,19 +11,19 @@
                             </div>
                         </div>
                         <div class="card-body">
-                            <dl class="row mb-0 small ficha-datos">
-                                <dt class="col-sm-3">RUC</dt>
-                                <dd class="col-sm-9"><?= e($cliente['ruc']) ?></dd>
-                                <dt class="col-sm-3">Razón social</dt>
-                                <dd class="col-sm-9"><?= e($cliente['razon_social']) ?></dd>
-                                <dt class="col-sm-3">Teléfono</dt>
-                                <dd class="col-sm-9"><?= e($cliente['telefono'] ?: '—') ?></dd>
-                                <dt class="col-sm-3">Correo</dt>
-                                <dd class="col-sm-9"><?= e($cliente['correo'] ?: '—') ?></dd>
-                                <dt class="col-sm-3">Registrado</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cliente['created_at'], true)) ?></dd>
-                                <dt class="col-sm-3">Actualizado</dt>
-                                <dd class="col-sm-9"><?= e(formato_fecha((string) $cliente['updated_at'], true)) ?></dd>
+                            <dl class="mb-0 small ficha-datos">
+                                <dt>RUC</dt>
+                                <dd><?= e($cliente['ruc']) ?></dd>
+                                <dt>Razón social</dt>
+                                <dd><?= e($cliente['razon_social']) ?></dd>
+                                <dt>Teléfono</dt>
+                                <dd><?= e($cliente['telefono'] ?: '—') ?></dd>
+                                <dt>Correo</dt>
+                                <dd><?= e($cliente['correo'] ?: '—') ?></dd>
+                                <dt>Registrado</dt>
+                                <dd><?= e(formato_fecha((string) $cliente['created_at'], true)) ?></dd>
+                                <dt>Actualizado</dt>
+                                <dd><?= e(formato_fecha((string) $cliente['updated_at'], true)) ?></dd>
                             </dl>
                         </div>
                         <div class="card-footer d-flex gap-2">
