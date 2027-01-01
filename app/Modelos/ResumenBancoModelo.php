@@ -228,31 +228,34 @@ function resumen_banco_guardar_pdf(?array $archivo, string $clave = ''): array
         ]);
         $resumenId = (int) $pdo->lastInsertId();
 
-        $insertarOperacion = $pdo->prepare(
-            'INSERT INTO resumen_banco_operaciones
-                (resumen_id, pagina, numero, fecha, descripcion, causal, moneda, monto, cargo, abono, hora, nro_operacion, cuenta, nombre, texto)
-             VALUES
-                (:resumen_id, :pagina, :numero, :fecha, :descripcion, :causal, :moneda, :monto, :cargo, :abono, :hora, :nro_operacion, :cuenta, :nombre, :texto)'
-        );
-
+        $lote = [];
         foreach ($operaciones as $operacion) {
-            $insertarOperacion->execute([
-                'resumen_id' => $resumenId,
-                'pagina' => (int) ($operacion['pagina'] ?? 1),
-                'numero' => (int) ($operacion['numero_linea'] ?? 0),
-                'fecha' => $operacion['fecha'] ?? null,
-                'descripcion' => $operacion['descripcion'] ?? null,
-                'causal' => $operacion['causal'] ?? null,
-                'moneda' => $operacion['moneda'] ?? null,
-                'monto' => $operacion['monto'] ?? null,
-                'cargo' => $operacion['cargo'] ?? null,
-                'abono' => $operacion['abono'] ?? null,
-                'hora' => $operacion['hora'] ?? null,
-                'nro_operacion' => $operacion['nro_operacion'] ?? null,
-                'cuenta' => $operacion['cuenta_mov'] ?? null,
-                'nombre' => $operacion['nombre'] ?? null,
-                'texto' => (string) ($operacion['texto'] ?? ''),
-            ]);
+            $lote[] = [
+                $resumenId,
+                (int) ($operacion['pagina'] ?? 1),
+                (int) ($operacion['numero_linea'] ?? 0),
+                $operacion['fecha'] ?? null,
+                $operacion['descripcion'] ?? null,
+                $operacion['causal'] ?? null,
+                $operacion['moneda'] ?? null,
+                $operacion['monto'] ?? null,
+                $operacion['cargo'] ?? null,
+                $operacion['abono'] ?? null,
+                $operacion['hora'] ?? null,
+                $operacion['nro_operacion'] ?? null,
+                $operacion['cuenta_mov'] ?? null,
+                $operacion['nombre'] ?? null,
+                (string) ($operacion['texto'] ?? ''),
+            ];
+
+            if (count($lote) === 80) {
+                resumen_banco_insertar_operaciones($pdo, $lote);
+                $lote = [];
+            }
+        }
+
+        if ($lote !== []) {
+            resumen_banco_insertar_operaciones($pdo, $lote);
         }
 
         $pdo->commit();
@@ -269,6 +272,24 @@ function resumen_banco_guardar_pdf(?array $archivo, string $clave = ''): array
         'id' => $resumenId,
         'mensaje' => 'Se guardaron ' . count($operaciones) . ' operaciones del resumen.',
     ];
+}
+
+function resumen_banco_insertar_operaciones(PDO $pdo, array $lote): void
+{
+    $marcas = implode(', ', array_fill(0, count($lote), '(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'));
+    $valores = [];
+    foreach ($lote as $fila) {
+        foreach ($fila as $valor) {
+            $valores[] = $valor;
+        }
+    }
+
+    $stmt = $pdo->prepare(
+        'INSERT INTO resumen_banco_operaciones
+            (resumen_id, pagina, numero, fecha, descripcion, causal, moneda, monto, cargo, abono, hora, nro_operacion, cuenta, nombre, texto)
+         VALUES ' . $marcas
+    );
+    $stmt->execute($valores);
 }
 
 function resumen_banco_eliminar(int $id): void

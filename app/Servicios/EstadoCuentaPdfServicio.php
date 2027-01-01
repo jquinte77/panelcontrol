@@ -23,8 +23,17 @@ function estado_cuenta_pdf_normalizar(string $raw): ?string
     return substr($raw, $pos);
 }
 
+function estado_cuenta_pdf_preparar_lectura(): void
+{
+    @set_time_limit(180);
+    @ini_set('memory_limit', '256M');
+    @ignore_user_abort(true);
+}
+
 function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
 {
+    estado_cuenta_pdf_preparar_lectura();
+
     if (!is_file($ruta)) {
         return ['ok' => false, 'mensaje' => 'No se encontró el PDF del estado de cuenta.'];
     }
@@ -45,6 +54,7 @@ function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
     }
 
     $objetos = estado_cuenta_pdf_objetos($raw, $preparado['cifrado'] ?? null);
+    unset($raw);
     $paginas = estado_cuenta_pdf_paginas($objetos);
     $fragmentos = [];
 
@@ -147,12 +157,16 @@ function estado_cuenta_pdf_objetos(string $raw, ?array $cifrado = null): array
                 $datos = preg_replace("/\r\n$|\n$|\r$/", '', $datos) ?? $datos;
             }
 
-            if ($cifrado !== null && $id !== $encryptId && estado_cuenta_pdf_debe_descifrar($diccionario, $cifrado)) {
-                $datos = estado_cuenta_pdf_descifrar_datos($cifrado, $id, $gen, (string) $datos, (string) $cifrado['stm']);
-                $diccionario = estado_cuenta_pdf_descifrar_dict($diccionario, $cifrado, $id, $gen);
-            }
+            if (estado_cuenta_pdf_dict_tiene($diccionario, 'Subtype', 'Image')) {
+                $stream = null;
+            } else {
+                if ($cifrado !== null && $id !== $encryptId && estado_cuenta_pdf_debe_descifrar($diccionario, $cifrado)) {
+                    $datos = estado_cuenta_pdf_descifrar_datos($cifrado, $id, $gen, (string) $datos, (string) $cifrado['stm']);
+                    $diccionario = estado_cuenta_pdf_descifrar_dict($diccionario, $cifrado, $id, $gen);
+                }
 
-            $stream = estado_cuenta_pdf_descomprimir($diccionario, (string) $datos);
+                $stream = estado_cuenta_pdf_descomprimir($diccionario, (string) $datos);
+            }
             $offset = $finStream === false ? $endobjPos + 6 : $finStream + 9;
         } else {
             $diccionario = substr($raw, $cuerpoInicio, $endobjPos - $cuerpoInicio);
@@ -376,7 +390,6 @@ function estado_cuenta_pdf_cmap(string $cmap): array
 
 function estado_cuenta_pdf_fragmentos(string $contenido, int $pagina, array $fuentes): array
 {
-    $tokens = estado_cuenta_pdf_tokens($contenido);
     $fragmentos = [];
     $pila = [];
     $enTexto = false;
@@ -387,10 +400,27 @@ function estado_cuenta_pdf_fragmentos(string $contenido, int $pagina, array $fue
     $tamano = 10.0;
     $leading = 12.0;
     $fuente = '';
-    $total = count($tokens);
+    $i = 0;
+    $largo = strlen($contenido);
 
-    for ($i = 0; $i < $total; $i++) {
-        $token = $tokens[$i];
+    while ($i < $largo) {
+        if (!$enTexto) {
+            if (!estado_cuenta_pdf_buscar_bt($contenido, $i, $largo)) {
+                break;
+            }
+            $enTexto = true;
+            $x = 0.0;
+            $y = 0.0;
+            $inicioLineaX = 0.0;
+            $inicioLineaY = 0.0;
+            $pila = [];
+            continue;
+        }
+
+        $token = estado_cuenta_pdf_siguiente_token($contenido, $i, $largo);
+        if ($token === null) {
+            break;
+        }
 
         if ($token['tipo'] !== 'op') {
             $pila[] = $token;
@@ -411,11 +441,6 @@ function estado_cuenta_pdf_fragmentos(string $contenido, int $pagina, array $fue
 
         if ($op === 'ET') {
             $enTexto = false;
-            $pila = [];
-            continue;
-        }
-
-        if (!$enTexto) {
             $pila = [];
             continue;
         }
@@ -514,6 +539,8 @@ function estado_cuenta_pdf_fragmentos(string $contenido, int $pagina, array $fue
 
 function estado_cuenta_pdf_extraer_resumen(string $ruta, string $clave = ''): array
 {
+    estado_cuenta_pdf_preparar_lectura();
+
     if (!is_file($ruta)) {
         return ['ok' => false, 'mensaje' => 'No se encontró el PDF del resumen.'];
     }
@@ -534,6 +561,7 @@ function estado_cuenta_pdf_extraer_resumen(string $ruta, string $clave = ''): ar
     }
 
     $objetos = estado_cuenta_pdf_objetos($raw, $preparado['cifrado'] ?? null);
+    unset($raw);
     $paginas = estado_cuenta_pdf_paginas($objetos);
     $fragmentos = [];
     foreach ($paginas as $indice => $pagina) {
@@ -774,19 +802,86 @@ function estado_cuenta_pdf_agrupar_lineas(array $fragmentos): array
     return $resultado;
 }
 
-function estado_cuenta_pdf_tokens(string $contenido): array
+function estado_cuenta_pdf_buscar_bt(string $contenido, int &$i, int $largo): bool
 {
-    $tokens = [];
-    $largo = strlen($contenido);
-    $i = 0;
-
     while ($i < $largo) {
+        $i += strspn($contenido, " \n\r\t\f\0", $i);
+        if ($i >= $largo) {
+            break;
+        }
         $c = $contenido[$i];
 
-        if ($c === ' ' || $c === "\n" || $c === "\r" || $c === "\t" || $c === "\f" || $c === "\0") {
-            $i++;
+        if ($c === '%') {
+            while ($i < $largo && $contenido[$i] !== "\n" && $contenido[$i] !== "\r") {
+                $i++;
+            }
             continue;
         }
+
+        if ($c === '(') {
+            [, $i] = estado_cuenta_pdf_leer_literal($contenido, $i);
+            continue;
+        }
+
+        if ($c === '<' && ($contenido[$i + 1] ?? '') !== '<') {
+            [, $i] = estado_cuenta_pdf_leer_hex($contenido, $i);
+            continue;
+        }
+
+        if ($c === '[') {
+            $i++;
+            while ($i < $largo && $contenido[$i] !== ']') {
+                if ($contenido[$i] === '(') {
+                    [, $i] = estado_cuenta_pdf_leer_literal($contenido, $i);
+                    continue;
+                }
+                if ($contenido[$i] === '<' && ($contenido[$i + 1] ?? '') !== '<') {
+                    [, $i] = estado_cuenta_pdf_leer_hex($contenido, $i);
+                    continue;
+                }
+                $i++;
+            }
+            if ($i < $largo && $contenido[$i] === ']') {
+                $i++;
+            }
+            continue;
+        }
+
+        if ($c === '/') {
+            $i++;
+            $i += strcspn($contenido, " \n\r\t\f\0[]()<>/%", $i);
+            continue;
+        }
+
+        if ($c === '+' || $c === '-' || $c === '.' || ($c >= '0' && $c <= '9')) {
+            if (estado_cuenta_pdf_leer_numero($contenido, $i, $numero)) {
+                continue;
+            }
+        }
+
+        if (($c >= 'A' && $c <= 'Z') || ($c >= 'a' && $c <= 'z') || $c === '*' || $c === "'" || $c === '"') {
+            $inicio = $i;
+            $i += strspn($contenido, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz*\'"', $i);
+            if (substr($contenido, $inicio, $i - $inicio) === 'BT') {
+                return true;
+            }
+            continue;
+        }
+
+        $i++;
+    }
+
+    return false;
+}
+
+function estado_cuenta_pdf_siguiente_token(string $contenido, int &$i, int $largo): ?array
+{
+    while ($i < $largo) {
+        $i += strspn($contenido, " \n\r\t\f\0", $i);
+        if ($i >= $largo) {
+            break;
+        }
+        $c = $contenido[$i];
 
         if ($c === '%') {
             while ($i < $largo && $contenido[$i] !== "\n" && $contenido[$i] !== "\r") {
@@ -797,14 +892,12 @@ function estado_cuenta_pdf_tokens(string $contenido): array
 
         if ($c === '(') {
             [$valor, $i] = estado_cuenta_pdf_leer_literal($contenido, $i);
-            $tokens[] = ['tipo' => 'str', 'valor' => $valor];
-            continue;
+            return ['tipo' => 'str', 'valor' => $valor];
         }
 
         if ($c === '<' && ($contenido[$i + 1] ?? '') !== '<') {
             [$valor, $i] = estado_cuenta_pdf_leer_hex($contenido, $i);
-            $tokens[] = ['tipo' => 'hex', 'valor' => $valor];
-            continue;
+            return ['tipo' => 'hex', 'valor' => $valor];
         }
 
         if ($c === '[') {
@@ -825,9 +918,8 @@ function estado_cuenta_pdf_tokens(string $contenido): array
                     $items[] = ['tipo' => 'hex', 'valor' => $valor];
                     continue;
                 }
-                if (preg_match('/[+\-]?(?:\d+\.\d*|\.\d+|\d+)/', $contenido, $num, 0, $i) === 1 && strpos($contenido, $num[0], $i) === $i) {
-                    $items[] = ['tipo' => 'num', 'valor' => $num[0]];
-                    $i += strlen($num[0]);
+                if (estado_cuenta_pdf_leer_numero($contenido, $i, $numero)) {
+                    $items[] = ['tipo' => 'num', 'valor' => $numero];
                     continue;
                 }
                 $i++;
@@ -835,37 +927,60 @@ function estado_cuenta_pdf_tokens(string $contenido): array
             if ($i < $largo && $contenido[$i] === ']') {
                 $i++;
             }
-            $tokens[] = ['tipo' => 'arr', 'valor' => $items];
-            continue;
+            return ['tipo' => 'arr', 'valor' => $items];
         }
 
-        if ($c === '/' ) {
+        if ($c === '/') {
             $i++;
-            $nombre = '';
-            while ($i < $largo && !preg_match('/[\s\[\]()<>\/%]/', $contenido[$i])) {
-                $nombre .= $contenido[$i];
-                $i++;
-            }
-            $tokens[] = ['tipo' => 'name', 'valor' => $nombre];
-            continue;
+            $inicioNombre = $i;
+            $i += strcspn($contenido, " \n\r\t\f\0[]()<>/%", $i);
+            return ['tipo' => 'name', 'valor' => substr($contenido, $inicioNombre, $i - $inicioNombre)];
         }
 
-        if (preg_match('/[+\-]?(?:\d+\.\d*|\.\d+|\d+)/', $contenido, $num, 0, $i) === 1 && strpos($contenido, $num[0], $i) === $i) {
-            $tokens[] = ['tipo' => 'num', 'valor' => $num[0]];
-            $i += strlen($num[0]);
-            continue;
+        if (estado_cuenta_pdf_leer_numero($contenido, $i, $numero)) {
+            return ['tipo' => 'num', 'valor' => $numero];
         }
 
-        if (preg_match('/[A-Za-z*\'"]+/', $contenido, $op, 0, $i) === 1 && strpos($contenido, $op[0], $i) === $i) {
-            $tokens[] = ['tipo' => 'op', 'valor' => $op[0]];
-            $i += strlen($op[0]);
-            continue;
+        if (($c >= 'A' && $c <= 'Z') || ($c >= 'a' && $c <= 'z') || $c === '*' || $c === "'" || $c === '"') {
+            $inicio = $i;
+            $i += strspn($contenido, 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz*\'"', $i);
+            return ['tipo' => 'op', 'valor' => substr($contenido, $inicio, $i - $inicio)];
         }
 
         $i++;
     }
 
-    return $tokens;
+    return null;
+}
+
+function estado_cuenta_pdf_leer_numero(string $contenido, int &$i, ?string &$numero): bool
+{
+    $largo = strlen($contenido);
+    $inicio = $i;
+    $c = $contenido[$i] ?? '';
+    if ($c === '+' || $c === '-') {
+        $i++;
+        $c = $contenido[$i] ?? '';
+    }
+
+    $enteros = strspn($contenido, '0123456789', $i);
+    $i += $enteros;
+    $digitos = $enteros;
+
+    if (($contenido[$i] ?? '') === '.') {
+        $i++;
+        $decimales = strspn($contenido, '0123456789', $i);
+        $i += $decimales;
+        $digitos += $decimales;
+    }
+
+    if ($digitos === 0) {
+        $i = $inicio;
+        return false;
+    }
+
+    $numero = substr($contenido, $inicio, $i - $inicio);
+    return true;
 }
 
 function estado_cuenta_pdf_leer_literal(string $contenido, int $inicio): array
@@ -876,6 +991,15 @@ function estado_cuenta_pdf_leer_literal(string $contenido, int $inicio): array
     $nivel = 1;
 
     while ($i < $largo && $nivel > 0) {
+        $avance = strcspn($contenido, "\\()", $i);
+        if ($avance > 0) {
+            $valor .= substr($contenido, $i, $avance);
+            $i += $avance;
+            if ($i >= $largo) {
+                break;
+            }
+        }
+
         $c = $contenido[$i];
         if ($c === '\\') {
             $siguiente = $contenido[$i + 1] ?? '';

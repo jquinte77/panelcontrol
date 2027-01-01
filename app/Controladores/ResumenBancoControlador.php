@@ -13,6 +13,7 @@ final class ResumenBancoControlador
         $usuario = requerir_login();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            estado_cuenta_pdf_preparar_lectura();
             $tamanoSolicitud = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
             if ($tamanoSolicitud > 0 && $_POST === [] && $_FILES === []) {
                 flash('danger', 'El hosting rechazó la subida porque el archivo supera el tamaño permitido.');
