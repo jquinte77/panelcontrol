@@ -6,6 +6,9 @@ function estado_cuenta_pdf_preparar_clave(string $raw, string $clave): array
 {
     $encryptId = estado_cuenta_pdf_encrypt_id($raw);
     if ($encryptId === null) {
+        if (preg_match('/\/Encrypt\b/', $raw) === 1) {
+            return ['ok' => false, 'mensaje' => 'No se pudo leer la protección del PDF. Guárdalo otra vez sin contraseña y vuelve a subirlo.'];
+        }
         return ['ok' => true, 'cifrado' => null];
     }
 
@@ -19,12 +22,20 @@ function estado_cuenta_pdf_preparar_clave(string $raw, string $clave): array
         return $info;
     }
 
+    $ids = estado_cuenta_pdf_ids_archivo($raw);
+    if ($ids === []) {
+        $ids = [''];
+    }
+
     $candidatas = estado_cuenta_pdf_claves_candidatas($clave);
     foreach ($candidatas as $candidata) {
-        $archivo = estado_cuenta_pdf_clave_archivo($info, $candidata);
-        if ($archivo !== null) {
-            $info['clave_archivo'] = $archivo;
-            return ['ok' => true, 'cifrado' => $info];
+        foreach ($ids as $idArchivo) {
+            $info['id'] = $idArchivo;
+            $archivo = estado_cuenta_pdf_clave_archivo($info, $candidata);
+            if ($archivo !== null) {
+                $info['clave_archivo'] = $archivo;
+                return ['ok' => true, 'cifrado' => $info];
+            }
         }
     }
 
@@ -36,25 +47,26 @@ function estado_cuenta_pdf_preparar_clave(string $raw, string $clave): array
         ];
     }
 
-    return ['ok' => false, 'mensaje' => 'La contraseña del PDF no es correcta.'];
+    return ['ok' => false, 'mensaje' => 'La contraseña del PDF no es correcta. Usa la clave con la que el banco abre el estado de cuenta.'];
 }
 
 function estado_cuenta_pdf_encrypt_id(string $raw): ?int
 {
-    if (preg_match('/\/Encrypt\s+(\d+)\s+\d+\s+R/', $raw, $m) === 1) {
-        return (int) $m[1];
+    if (preg_match_all('/\/Encrypt\s+(\d+)\s+\d+\s+R/', $raw, $m) < 1) {
+        return null;
     }
 
-    return null;
+    return (int) $m[1][count($m[1]) - 1];
 }
 
 function estado_cuenta_pdf_objeto_crudo(string $raw, int $id): ?array
 {
-    if (preg_match('/(?:^|[\r\n])' . $id . '\s+(\d+)\s+obj\b/', $raw, $m, PREG_OFFSET_CAPTURE) !== 1) {
+    if (preg_match_all('/(?:^|[\r\n])' . $id . '\s+(\d+)\s+obj\b/', $raw, $m, PREG_OFFSET_CAPTURE) < 1) {
         return null;
     }
 
-    $inicio = $m[0][1] + strlen($m[0][0]);
+    $ultimo = count($m[0]) - 1;
+    $inicio = $m[0][$ultimo][1] + strlen($m[0][$ultimo][0]);
     $fin = stripos($raw, 'endobj', $inicio);
     if ($fin === false) {
         return null;
@@ -62,7 +74,7 @@ function estado_cuenta_pdf_objeto_crudo(string $raw, int $id): ?array
 
     return [
         'id' => $id,
-        'gen' => (int) $m[1][0],
+        'gen' => (int) $m[1][$ultimo][0],
         'dict' => substr($raw, $inicio, $fin - $inicio),
     ];
 }
@@ -77,9 +89,9 @@ function estado_cuenta_pdf_info_cifrado(string $dict, string $raw): array
         return ['ok' => false, 'mensaje' => 'Este PDF usa una protección que el panel no puede abrir.'];
     }
 
-    $v = estado_cuenta_pdf_dict_entero($dict, 'V') ?? 0;
-    $r = estado_cuenta_pdf_dict_entero($dict, 'R') ?? 0;
-    $largo = estado_cuenta_pdf_dict_entero($dict, 'Length') ?? ($v === 1 ? 40 : 128);
+    $v = estado_cuenta_pdf_dict_entero_raiz($dict, 'V') ?? 0;
+    $r = estado_cuenta_pdf_dict_entero_raiz($dict, 'R') ?? 0;
+    $largo = estado_cuenta_pdf_largo_clave($dict, $v);
     $p = 0;
     if (preg_match('/\/P\s+(-?\d+)/', $dict, $pm) === 1) {
         $p = (int) $pm[1];
@@ -145,14 +157,93 @@ function estado_cuenta_pdf_metodo_cifrado(string $dict, string $campo): string
     };
 }
 
-function estado_cuenta_pdf_dict_bytes(string $dict, string $clave): string
+function estado_cuenta_pdf_largo_clave(string $dict, int $v): int
 {
-    if (preg_match('/\/' . preg_quote($clave, '/') . '\s*\(((?:\\\\.|[^\\\\)])*)\)/s', $dict, $m) === 1) {
-        return estado_cuenta_pdf_desescape_literal($m[1]);
+    if ($v >= 5) {
+        return 256;
+    }
+    if ($v === 4) {
+        return 128;
     }
 
-    if (preg_match('/\/' . preg_quote($clave, '/') . '\s*<([0-9A-Fa-f\s]+)>/', $dict, $m) === 1) {
-        $hex = preg_replace('/\s+/', '', $m[1]) ?? '';
+    $largo = estado_cuenta_pdf_dict_entero_raiz($dict, 'Length');
+    if ($largo === null) {
+        return $v === 1 ? 40 : 128;
+    }
+    if ($largo > 0 && $largo < 40) {
+        return $largo * 8;
+    }
+
+    return $largo;
+}
+
+function estado_cuenta_pdf_dict_entero_raiz(string $dict, string $clave): ?int
+{
+    $largo = strlen($dict);
+    $nivel = 0;
+    $i = 0;
+
+    while ($i < $largo) {
+        $c = $dict[$i];
+        if ($c === '(') {
+            [, $i] = estado_cuenta_pdf_leer_literal_crudo($dict, $i);
+            continue;
+        }
+        if ($c === '<' && ($dict[$i + 1] ?? '') === '<') {
+            $nivel++;
+            $i += 2;
+            continue;
+        }
+        if ($c === '>' && ($dict[$i + 1] ?? '') === '>') {
+            $nivel = max(0, $nivel - 1);
+            $i += 2;
+            continue;
+        }
+        if ($c === '<' ) {
+            $fin = strpos($dict, '>', $i + 1);
+            $i = $fin === false ? $largo : $fin + 1;
+            continue;
+        }
+        if ($nivel === 1 && $c === '/' && substr($dict, $i + 1, strlen($clave)) === $clave) {
+            $siguiente = $dict[$i + 1 + strlen($clave)] ?? '';
+            if ($siguiente === '' || preg_match('/[A-Za-z0-9]/', $siguiente) !== 1) {
+                if (preg_match('/\G\/' . preg_quote($clave, '/') . '\s+(\d+)/', $dict, $m, 0, $i) === 1) {
+                    return (int) $m[1];
+                }
+            }
+        }
+        $i++;
+    }
+
+    return null;
+}
+
+function estado_cuenta_pdf_dict_bytes(string $dict, string $clave): string
+{
+    if (preg_match('/\/' . preg_quote($clave, '/') . '(?![A-Za-z0-9])/', $dict, $m, PREG_OFFSET_CAPTURE) !== 1) {
+        return '';
+    }
+
+    $i = $m[0][1] + strlen($m[0][0]);
+    $largo = strlen($dict);
+    while ($i < $largo && ctype_space($dict[$i])) {
+        $i++;
+    }
+
+    if (($dict[$i] ?? '') === '(') {
+        [$valor] = estado_cuenta_pdf_leer_literal_crudo($dict, $i);
+        return $valor;
+    }
+
+    if (($dict[$i] ?? '') === '<' && ($dict[$i + 1] ?? '') !== '<') {
+        $fin = strpos($dict, '>', $i + 1);
+        if ($fin === false) {
+            return '';
+        }
+        $hex = preg_replace('/\s+/', '', substr($dict, $i + 1, $fin - $i - 1)) ?? '';
+        if ($hex === '' || preg_match('/^[0-9A-Fa-f]+$/', $hex) !== 1) {
+            return '';
+        }
         if (strlen($hex) % 2 === 1) {
             $hex .= '0';
         }
@@ -192,22 +283,51 @@ function estado_cuenta_pdf_desescape_literal(string $valor): string
 
 function estado_cuenta_pdf_id_archivo(string $raw): string
 {
-    if (preg_match('/\/ID\s*\[\s*<([0-9A-Fa-f\s]+)>/', $raw, $m) === 1) {
-        $hex = preg_replace('/\s+/', '', $m[1]) ?? '';
-        $bytes = hex2bin($hex);
-        return $bytes === false ? '' : $bytes;
+    $ids = estado_cuenta_pdf_ids_archivo($raw);
+    return $ids === [] ? '' : $ids[0];
+}
+
+function estado_cuenta_pdf_ids_archivo(string $raw): array
+{
+    $ids = [];
+
+    if (preg_match_all('/\/ID\s*\[\s*<([0-9A-Fa-f\s]+)>/', $raw, $hexes) > 0) {
+        foreach ($hexes[1] as $hex) {
+            $hex = preg_replace('/\s+/', '', $hex) ?? '';
+            if (strlen($hex) % 2 === 1) {
+                $hex .= '0';
+            }
+            $bytes = hex2bin($hex);
+            if (is_string($bytes) && $bytes !== '') {
+                $ids[] = $bytes;
+            }
+        }
     }
 
-    if (preg_match('/\/ID\s*\[\s*\(((?:\\\\.|[^\\\\)])*)\)/s', $raw, $m) === 1) {
-        return estado_cuenta_pdf_desescape_literal($m[1]);
+    $offset = 0;
+    while (preg_match('/\/ID\s*\[\s*\(/', $raw, $m, PREG_OFFSET_CAPTURE, $offset) === 1) {
+        $inicio = $m[0][1] + strlen($m[0][0]) - 1;
+        [$valor] = estado_cuenta_pdf_leer_literal_crudo($raw, $inicio);
+        if ($valor !== '') {
+            $ids[] = $valor;
+        }
+        $offset = $m[0][1] + strlen($m[0][0]);
     }
 
-    return '';
+    $unicos = [];
+    foreach (array_reverse($ids) as $id) {
+        $unicos[bin2hex($id)] = $id;
+    }
+
+    return array_values($unicos);
 }
 
 function estado_cuenta_pdf_claves_candidatas(string $clave): array
 {
     $clave = trim($clave);
+    if (str_starts_with($clave, "\xEF\xBB\xBF")) {
+        $clave = trim(substr($clave, 3));
+    }
     $lista = [$clave];
     if ($clave !== '' && !mb_check_encoding($clave, 'ASCII')) {
         $latin = mb_convert_encoding($clave, 'Windows-1252', 'UTF-8');

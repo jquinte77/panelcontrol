@@ -12,6 +12,7 @@ require_once __DIR__ . '/Controladores/CobroControlador.php';
 require_once __DIR__ . '/Controladores/RucControlador.php';
 require_once __DIR__ . '/Controladores/MantenimientoControlador.php';
 require_once __DIR__ . '/Controladores/EstadoCuentaControlador.php';
+require_once __DIR__ . '/Controladores/ResumenBancoControlador.php';
 
 $assetSolicitado = ruta_asset_solicitada();
 if ($assetSolicitado !== null) {
@@ -99,6 +100,10 @@ $mapa = [
     'estado_cuenta_ver.php' => [EstadoCuentaControlador::class, 'ver'],
     'estado_cuenta_eliminar.php' => [EstadoCuentaControlador::class, 'eliminar'],
     'estado_cuenta_archivo.php' => [EstadoCuentaControlador::class, 'archivo'],
+    'resumen_banco.php' => [ResumenBancoControlador::class, 'listado'],
+    'resumen_banco_ver.php' => [ResumenBancoControlador::class, 'ver'],
+    'resumen_banco_eliminar.php' => [ResumenBancoControlador::class, 'eliminar'],
+    'resumen_banco_archivo.php' => [ResumenBancoControlador::class, 'archivo'],
 ];
 
 if (!isset($mapa[$ruta])) {

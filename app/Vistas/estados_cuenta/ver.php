@@ -10,28 +10,39 @@
             <thead>
                 <tr>
                     <th>Pág.</th>
-                    <th>Línea</th>
-                    <th>Texto</th>
-                    <th>Fecha</th>
+                    <th>Fecha proc.</th>
+                    <th>Fecha valor</th>
                     <th>Descripción</th>
-                    <th class="text-end">Monto</th>
+                    <th class="text-end">Importe</th>
+                    <th class="text-end">Cargo</th>
+                    <th class="text-end">Abono</th>
                     <th class="text-end">Saldo</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($lineas === []): ?>
                     <tr>
-                        <td colspan="7" class="text-center text-secondary py-2">Este PDF no tiene líneas guardadas.</td>
+                        <td colspan="8" class="text-center text-secondary py-2">Este PDF no tiene líneas guardadas.</td>
                     </tr>
                 <?php else: ?>
                     <?php foreach ($lineas as $linea): ?>
                         <tr>
                             <td><?= (int) $linea['pagina'] ?></td>
-                            <td><?= (int) $linea['numero_linea'] ?></td>
-                            <td class="col-texto"><?= e((string) $linea['texto']) ?></td>
-                            <td><?= e($linea['fecha'] ? formato_fecha((string) $linea['fecha']) : '') ?></td>
-                            <td class="col-texto"><?= e((string) ($linea['descripcion'] ?? '')) ?></td>
+                            <td><?= e(!empty($linea['fecha']) ? formato_fecha((string) $linea['fecha']) : '') ?></td>
+                            <td><?= e(!empty($linea['fecha_valor']) ? formato_fecha((string) $linea['fecha_valor']) : '') ?></td>
+                            <?php
+                            $descripcionVisible = trim((string) ($linea['descripcion'] ?? ''));
+                            $tieneColumnas = $descripcionVisible !== ''
+                                || !empty($linea['fecha'])
+                                || $linea['monto'] !== null
+                                || ($linea['cargo'] ?? null) !== null
+                                || ($linea['abono'] ?? null) !== null
+                                || $linea['saldo'] !== null;
+                            ?>
+                            <td class="col-texto"><?= e($tieneColumnas ? $descripcionVisible : (string) $linea['texto']) ?></td>
                             <td class="text-end"><?= e(estado_cuenta_importe($linea['monto'] !== null ? (float) $linea['monto'] : null)) ?></td>
+                            <td class="text-end"><?= e(estado_cuenta_importe(isset($linea['cargo']) && $linea['cargo'] !== null ? (float) $linea['cargo'] : null)) ?></td>
+                            <td class="text-end"><?= e(estado_cuenta_importe(isset($linea['abono']) && $linea['abono'] !== null ? (float) $linea['abono'] : null)) ?></td>
                             <td class="text-end"><?= e(estado_cuenta_importe($linea['saldo'] !== null ? (float) $linea['saldo'] : null)) ?></td>
                         </tr>
                     <?php endforeach; ?>

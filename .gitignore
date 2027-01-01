@@ -11,6 +11,12 @@
 /uploads/pagos/*
 !/uploads/pagos/.htaccess
 
+# Estados de cuenta y resumenes del banco
+/uploads/estados_cuenta/*
+!/uploads/estados_cuenta/.htaccess
+/uploads/resumen_banco/*
+!/uploads/resumen_banco/.htaccess
+
 # Copias de seguridad generadas desde el panel
 /backups/bd/*
 !/backups/bd/.htaccess

@@ -318,15 +318,31 @@ body {
 
 .formulario-subir-facturas .campo-archivo-zip,
 .formulario-subir-estado .campo-archivo-pdf {
-    flex: 1 1 16rem;
-    min-width: 0;
+    width: 100%;
+    max-width: 36rem;
+}
+
+.formulario-subir-estado .fila-clave-subir {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.4rem;
+    width: 100%;
     max-width: 36rem;
 }
 
 .formulario-subir-estado .campo-clave-pdf {
-    flex: 0 1 12rem;
-    min-width: 9rem;
-    max-width: 14rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+}
+
+.formulario-subir-estado .clave-pdf-oculta {
+    -webkit-text-security: disc;
+}
+
+.formulario-subir-estado .btn-subir-estado {
+    flex: 0 0 auto;
 }
 
 .formulario-subir-facturas .btn {
@@ -733,13 +749,24 @@ form:has(input[name="comprobante"]) {
 }
 
 .vista-compacta .tabla-estados-cuenta > :not(caption) > * > *,
-.vista-compacta .tabla-estado-cuenta > :not(caption) > * > * {
+.vista-compacta .tabla-estado-cuenta > :not(caption) > * > *,
+.vista-compacta .tabla-resumenes-banco > :not(caption) > * > *,
+.vista-compacta .tabla-resumen-banco > :not(caption) > * > * {
     white-space: nowrap;
+}
+
+.vista-compacta .tabla-resumen-banco .col-texto {
+    white-space: normal;
+    min-width: 10rem;
 }
 
 .vista-compacta .tabla-estado-cuenta .col-texto {
     white-space: normal;
     min-width: 12rem;
+}
+
+.vista-compacta .tabla-estado-cuenta .text-end {
+    white-space: nowrap;
 }
 
 .vista-compacta .tabla-facturas .fila-detalle-factura > td {
@@ -1053,7 +1080,6 @@ body.espera-activa {
     .filtro-mes,
     .formulario-subir-facturas .campo-archivo-zip,
     .formulario-subir-estado .campo-archivo-pdf,
-    .formulario-subir-estado .campo-clave-pdf,
     .formulario-plan .combo-cliente,
     .formulario-plan .combo-moneda,
     .formulario-plan .combo-periodicidad,

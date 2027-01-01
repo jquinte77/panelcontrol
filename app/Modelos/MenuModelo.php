@@ -77,6 +77,16 @@ function menu_asegurar_estado_cuenta(): void
            AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'banco_estado_cuenta\')'
     );
     $opcion->execute();
+
+    $resumen = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT id, \'opcion\', \'banco_resumen\', \'Resumen\', \'Subir el resumen de operaciones del banco y guardarlo en tablas propias\', \'resumen_banco.php\', \'bi-journal-text\', 2, 1, 1, 1
+         FROM opcionesmenu
+         WHERE codigo = \'cat_banco\'
+           AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'banco_resumen\')'
+    );
+    $resumen->execute();
 }
 
 function menu_asegurar_mantenimiento(): void

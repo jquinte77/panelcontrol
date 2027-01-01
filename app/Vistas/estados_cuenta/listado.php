@@ -7,9 +7,9 @@
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
                 <label class="form-label mb-0" for="archivo_pdf">PDF del banco</label>
-                <span class="text-secondary">Cada línea del PDF se guarda como un registro. Hasta 15 MB. Si el banco pide clave, escríbela; no se guarda.</span>
+                <span class="text-secondary">Sube el PDF original del banco. Si pide clave, escribe la del banco; no se guarda. No uses una copia impresa: esa copia pierde el texto.</span>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-2">
+            <div class="d-flex flex-column gap-2">
                 <input
                     type="file"
                     class="form-control form-control-sm campo-archivo-pdf"
@@ -18,18 +18,54 @@
                     accept=".pdf,application/pdf"
                     required
                 >
-                <input
-                    type="password"
-                    class="form-control form-control-sm campo-clave-pdf"
-                    id="clave_pdf"
-                    name="clave_pdf"
-                    placeholder="Contraseña del PDF"
-                    autocomplete="off"
-                >
-                <button type="submit" class="btn btn-primary btn-sm text-nowrap" title="Subir y convertir">
-                    <i class="bi bi-upload"></i> Subir
-                </button>
+                <div class="fila-clave-subir">
+                    <div class="input-group input-group-sm campo-clave-pdf">
+                        <input
+                            type="text"
+                            class="form-control form-control-sm clave-pdf-oculta"
+                            id="clave_pdf"
+                            name="clave_pdf"
+                            placeholder="Contraseña del PDF"
+                            autocomplete="off"
+                            autocapitalize="off"
+                            autocorrect="off"
+                            spellcheck="false"
+                            inputmode="text"
+                            data-lpignore="true"
+                            data-1p-ignore="true"
+                            data-bwignore="true"
+                        >
+                        <button type="button" class="btn btn-outline-secondary btn-ver-clave" title="Ver contraseña" aria-label="Ver contraseña" aria-pressed="false">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm text-nowrap btn-subir-estado" title="Subir y convertir">
+                        <i class="bi bi-upload"></i> Subir
+                    </button>
+                </div>
             </div>
+            <script>
+            document.querySelectorAll('.btn-ver-clave').forEach(function (boton) {
+                if (boton.dataset.listo === '1') {
+                    return;
+                }
+                boton.dataset.listo = '1';
+                boton.addEventListener('click', function () {
+                    const campo = boton.parentElement?.querySelector('.clave-pdf-oculta, .clave-pdf-visible');
+                    const icono = boton.querySelector('i');
+                    if (!campo) {
+                        return;
+                    }
+                    const visible = campo.classList.toggle('clave-pdf-visible');
+                    campo.classList.toggle('clave-pdf-oculta', !visible);
+                    boton.setAttribute('aria-pressed', visible ? 'true' : 'false');
+                    boton.title = visible ? 'Ocultar contraseña' : 'Ver contraseña';
+                    if (icono) {
+                        icono.className = visible ? 'bi bi-eye-slash' : 'bi bi-eye';
+                    }
+                });
+            });
+            </script>
         </form>
     </div>
 </div>

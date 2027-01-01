@@ -4,6 +4,25 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/EstadoCuentaPdfClaveServicio.php';
 
+function estado_cuenta_pdf_normalizar(string $raw): ?string
+{
+    if (str_starts_with($raw, "\xEF\xBB\xBF")) {
+        $raw = substr($raw, 3);
+    }
+
+    $raw = ltrim($raw, "\r\n\t \0");
+    if (str_starts_with($raw, '%PDF')) {
+        return $raw;
+    }
+
+    $pos = strpos(substr($raw, 0, 1024), '%PDF');
+    if ($pos === false) {
+        return null;
+    }
+
+    return substr($raw, $pos);
+}
+
 function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
 {
     if (!is_file($ruta)) {
@@ -15,7 +34,8 @@ function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
         return ['ok' => false, 'mensaje' => 'No se pudo leer el PDF del estado de cuenta.'];
     }
 
-    if (!str_starts_with($raw, '%PDF')) {
+    $raw = estado_cuenta_pdf_normalizar($raw);
+    if ($raw === null) {
         return ['ok' => false, 'mensaje' => 'El archivo no es un PDF válido.'];
     }
 
@@ -43,14 +63,40 @@ function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
             foreach (estado_cuenta_pdf_contenidos_pagina($objetos, $pagina) as $contenido) {
                 $fragmentos = array_merge($fragmentos, estado_cuenta_pdf_fragmentos($contenido, $numero, $fuentes));
             }
+            foreach (estado_cuenta_pdf_formularios_pagina($objetos, $pagina) as $formulario) {
+                $fuentesFormulario = array_merge($fuentes, estado_cuenta_pdf_fuentes_pagina($objetos, $formulario));
+                $stream = (string) ($formulario['stream'] ?? '');
+                if ($stream !== '') {
+                    $fragmentos = array_merge($fragmentos, estado_cuenta_pdf_fragmentos($stream, $numero, $fuentesFormulario));
+                }
+            }
         }
+    }
+
+    if ($fragmentos === []) {
+        foreach ($objetos as $objeto) {
+            $contenido = (string) ($objeto['stream'] ?? '');
+            if ($contenido !== '' && (str_contains($contenido, 'BT') || str_contains($contenido, 'Tj') || str_contains($contenido, 'TJ'))) {
+                $fragmentos = array_merge($fragmentos, estado_cuenta_pdf_fragmentos($contenido, 1, []));
+            }
+        }
+        if ($fragmentos !== [] && $paginas === []) {
+            $paginas = [1];
+        }
+    }
+
+    if (estado_cuenta_pdf_resumen_lineas($fragmentos) !== []) {
+        return [
+            'ok' => false,
+            'mensaje' => 'Este PDF es un resumen de operaciones. Súbelo en Banco > Resumen.',
+        ];
     }
 
     $lineas = estado_cuenta_pdf_agrupar_lineas($fragmentos);
     if ($lineas === []) {
         return [
             'ok' => false,
-            'mensaje' => 'No se pudo leer texto en el PDF. Si es un estado de cuenta escaneado, el archivo tiene que tener texto seleccionable.',
+            'mensaje' => 'Este PDF no tiene texto seleccionable. Sube el original del banco y, si pide contraseña, escríbela. La copia impresa no sirve porque el texto queda como imagen.',
         ];
     }
 
@@ -206,6 +252,48 @@ function estado_cuenta_pdf_contenidos_pagina(array $objetos, array $pagina): arr
     }
 
     return $contenidos;
+}
+
+function estado_cuenta_pdf_formularios_pagina(array $objetos, array $pagina): array
+{
+    $vistos = [];
+    return estado_cuenta_pdf_formularios($objetos, (string) $pagina['dict'], $vistos);
+}
+
+function estado_cuenta_pdf_formularios(array $objetos, string $dict, array &$vistos): array
+{
+    $recursos = estado_cuenta_pdf_dict_bloque($dict, 'Resources');
+    if ($recursos === '' && preg_match('/\/Resources\s+(\d+)\s+\d+\s+R/', $dict, $ref) === 1) {
+        $recursos = (string) (($objetos[(int) $ref[1]]['dict'] ?? ''));
+    }
+
+    $bloque = estado_cuenta_pdf_dict_bloque($recursos, 'XObject');
+    if ($bloque === '' && preg_match('/\/XObject\s+(\d+)\s+\d+\s+R/', $recursos, $refX) === 1) {
+        $bloque = (string) (($objetos[(int) $refX[1]]['dict'] ?? ''));
+    }
+
+    $formularios = [];
+    if (preg_match_all('/\/[A-Za-z0-9]+\s+(\d+)\s+\d+\s+R/', $bloque, $refs) < 1) {
+        return $formularios;
+    }
+
+    foreach ($refs[1] as $idTexto) {
+        $id = (int) $idTexto;
+        if (isset($vistos[$id]) || !isset($objetos[$id])) {
+            continue;
+        }
+        $objeto = $objetos[$id];
+        if (!estado_cuenta_pdf_dict_tiene((string) $objeto['dict'], 'Subtype', 'Form')) {
+            continue;
+        }
+        $vistos[$id] = true;
+        $formularios[] = $objeto;
+        foreach (estado_cuenta_pdf_formularios($objetos, (string) $objeto['dict'], $vistos) as $interno) {
+            $formularios[] = $interno;
+        }
+    }
+
+    return $formularios;
 }
 
 function estado_cuenta_pdf_fuentes_pagina(array $objetos, array $pagina): array
@@ -424,6 +512,204 @@ function estado_cuenta_pdf_fragmentos(string $contenido, int $pagina, array $fue
     return $fragmentos;
 }
 
+function estado_cuenta_pdf_extraer_resumen(string $ruta, string $clave = ''): array
+{
+    if (!is_file($ruta)) {
+        return ['ok' => false, 'mensaje' => 'No se encontró el PDF del resumen.'];
+    }
+
+    $raw = file_get_contents($ruta);
+    if ($raw === false || $raw === '') {
+        return ['ok' => false, 'mensaje' => 'No se pudo leer el PDF del resumen.'];
+    }
+
+    $raw = estado_cuenta_pdf_normalizar($raw);
+    if ($raw === null) {
+        return ['ok' => false, 'mensaje' => 'El archivo no es un PDF válido.'];
+    }
+
+    $preparado = estado_cuenta_pdf_preparar_clave($raw, $clave);
+    if (empty($preparado['ok'])) {
+        return $preparado;
+    }
+
+    $objetos = estado_cuenta_pdf_objetos($raw, $preparado['cifrado'] ?? null);
+    $paginas = estado_cuenta_pdf_paginas($objetos);
+    $fragmentos = [];
+    foreach ($paginas as $indice => $pagina) {
+        $numero = $indice + 1;
+        $fuentes = estado_cuenta_pdf_fuentes_pagina($objetos, $pagina);
+        foreach (estado_cuenta_pdf_contenidos_pagina($objetos, $pagina) as $contenido) {
+            $fragmentos = array_merge($fragmentos, estado_cuenta_pdf_fragmentos($contenido, $numero, $fuentes));
+        }
+        foreach (estado_cuenta_pdf_formularios_pagina($objetos, $pagina) as $formulario) {
+            $fuentesFormulario = array_merge($fuentes, estado_cuenta_pdf_fuentes_pagina($objetos, $formulario));
+            $stream = (string) ($formulario['stream'] ?? '');
+            if ($stream !== '') {
+                $fragmentos = array_merge($fragmentos, estado_cuenta_pdf_fragmentos($stream, $numero, $fuentesFormulario));
+            }
+        }
+    }
+
+    $lineas = estado_cuenta_pdf_resumen_lineas($fragmentos);
+    if ($lineas === []) {
+        return ['ok' => false, 'mensaje' => 'Este PDF no es un resumen de operaciones del banco.'];
+    }
+
+    return [
+        'ok' => true,
+        'paginas' => max(1, count($paginas)),
+        'lineas' => $lineas,
+    ];
+}
+
+function estado_cuenta_pdf_resumen_lineas(array $fragmentos): array
+{
+    $hayFecha = false;
+    $hayCausal = false;
+    $hayOperacion = false;
+    foreach ($fragmentos as $fragmento) {
+        $texto = strtoupper(trim((string) ($fragmento['texto'] ?? '')));
+        if ($texto === 'FECHA') {
+            $hayFecha = true;
+        } elseif ($texto === 'CAUSAL') {
+            $hayCausal = true;
+        } elseif ($texto === 'NRO_OPERACION') {
+            $hayOperacion = true;
+        }
+    }
+    if (!$hayFecha || !$hayCausal || !$hayOperacion) {
+        return [];
+    }
+
+    $filas = [];
+    foreach ($fragmentos as $fragmento) {
+        $texto = trim(preg_replace('/\s+/u', ' ', (string) ($fragmento['texto'] ?? '')) ?? '');
+        if ($texto === '') {
+            continue;
+        }
+        $pagina = (int) ($fragmento['pagina'] ?? 1);
+        $y = (float) ($fragmento['y'] ?? 0);
+        $clave = $pagina . ':' . (string) round($y, 0);
+        $filas[$clave]['pagina'] = $pagina;
+        $filas[$clave]['y'] = $y;
+        $filas[$clave]['cols'][estado_cuenta_pdf_columna_resumen((float) ($fragmento['x'] ?? 0))][] = $texto;
+    }
+
+    $operaciones = [];
+    $continuaciones = [];
+    foreach ($filas as $fila) {
+        $fecha = trim(implode(' ', $fila['cols']['fecha'] ?? []));
+        if (preg_match('/^\d{1,2}\/\d{1,2}\/\d{4}$/', $fecha) === 1) {
+            $operaciones[] = $fila;
+            continue;
+        }
+        $continuaciones[] = $fila;
+    }
+
+    foreach ($continuaciones as $continuacion) {
+        $mejor = null;
+        $distancia = 999.0;
+        foreach ($operaciones as $indice => $operacion) {
+            if ((int) $operacion['pagina'] !== (int) $continuacion['pagina']) {
+                continue;
+            }
+            $actual = abs((float) $operacion['y'] - (float) $continuacion['y']);
+            if ($actual < $distancia) {
+                $distancia = $actual;
+                $mejor = $indice;
+            }
+        }
+        if ($mejor === null || $distancia > 12) {
+            continue;
+        }
+        foreach ($continuacion['cols'] as $columna => $textos) {
+            foreach ($textos as $texto) {
+                $operaciones[$mejor]['cols'][$columna][] = $texto;
+            }
+        }
+    }
+
+    usort($operaciones, static function (array $a, array $b): int {
+        return [$a['pagina'], -$a['y']] <=> [$b['pagina'], -$b['y']];
+    });
+
+    $lineas = [];
+    $numeroPorPagina = [];
+    foreach ($operaciones as $operacion) {
+        $pagina = (int) $operacion['pagina'];
+        $numeroPorPagina[$pagina] = ($numeroPorPagina[$pagina] ?? 0) + 1;
+        $fechaTexto = trim(implode(' ', $operacion['cols']['fecha'] ?? []));
+        $descripcion = estado_cuenta_pdf_unir_columna($operacion['cols']['descripcion'] ?? [], ' ');
+        $causal = strtoupper(estado_cuenta_pdf_unir_columna($operacion['cols']['causal'] ?? [], ' '));
+        $moneda = estado_cuenta_pdf_unir_columna($operacion['cols']['moneda'] ?? [], '');
+        $montoTexto = estado_cuenta_pdf_unir_columna($operacion['cols']['monto'] ?? [], '');
+        $hora = estado_cuenta_pdf_unir_columna($operacion['cols']['hora'] ?? [], '');
+        $nro = estado_cuenta_pdf_unir_columna($operacion['cols']['nro_operacion'] ?? [], '');
+        $cuenta = estado_cuenta_pdf_normalizar_cuenta(estado_cuenta_pdf_unir_columna($operacion['cols']['cuenta'] ?? [], ''));
+        $nombre = estado_cuenta_pdf_unir_columna($operacion['cols']['nombre'] ?? [], ' ');
+        $monto = $montoTexto !== '' ? estado_cuenta_monto_decimal($montoTexto) : null;
+        $cargo = $causal === 'CARGO' ? $monto : null;
+        $abono = $causal === 'ABONO' ? $monto : null;
+        $texto = trim($fechaTexto . ' ' . $descripcion . ' ' . $causal . ' ' . $moneda . ' ' . $montoTexto . ' ' . $hora . ' ' . $nro . ' ' . $cuenta . ' ' . $nombre);
+
+        $lineas[] = [
+            'pagina' => $pagina,
+            'numero_linea' => $numeroPorPagina[$pagina],
+            'texto' => mb_substr($texto, 0, 1000),
+            'fecha' => estado_cuenta_fecha_iso($fechaTexto),
+            'fecha_valor' => null,
+            'descripcion' => $descripcion !== '' ? mb_substr($descripcion, 0, 500) : null,
+            'causal' => $causal !== '' ? mb_substr($causal, 0, 20) : null,
+            'moneda' => $moneda !== '' ? mb_substr($moneda, 0, 10) : null,
+            'monto' => $monto,
+            'cargo' => $cargo,
+            'abono' => $abono,
+            'saldo' => null,
+            'hora' => $hora !== '' ? mb_substr($hora, 0, 8) : null,
+            'nro_operacion' => $nro !== '' ? mb_substr($nro, 0, 20) : null,
+            'cuenta_mov' => $cuenta !== '' ? mb_substr($cuenta, 0, 40) : null,
+            'nombre' => $nombre !== '' ? mb_substr($nombre, 0, 180) : null,
+        ];
+    }
+
+    return $lineas;
+}
+
+function estado_cuenta_pdf_columna_resumen(float $x): string
+{
+    return match (true) {
+        $x < 120 => 'fecha',
+        $x < 228 => 'descripcion',
+        $x < 268 => 'causal',
+        $x < 308 => 'moneda',
+        $x < 348 => 'monto',
+        $x < 390 => 'hora',
+        $x < 455 => 'nro_operacion',
+        $x < 545 => 'cuenta',
+        default => 'nombre',
+    };
+}
+
+function estado_cuenta_pdf_unir_columna(array $textos, string $separador): string
+{
+    $limpios = [];
+    foreach ($textos as $texto) {
+        $texto = trim((string) $texto);
+        if ($texto !== '') {
+            $limpios[] = $texto;
+        }
+    }
+
+    return trim(preg_replace('/\s+/u', ' ', implode($separador, $limpios)) ?? '');
+}
+
+function estado_cuenta_pdf_normalizar_cuenta(string $cuenta): string
+{
+    $cuenta = preg_replace('/\s+/', '', $cuenta) ?? $cuenta;
+    return trim($cuenta, '-');
+}
+
 function estado_cuenta_pdf_agrupar_lineas(array $fragmentos): array
 {
     if ($fragmentos === []) {
@@ -460,9 +746,9 @@ function estado_cuenta_pdf_agrupar_lineas(array $fragmentos): array
             continue;
         }
 
-        $separador = ($fragmento['x'] - $actual['x']) > 1.5 ? ' ' : '';
+        $separador = ((float) $fragmento['x'] - (float) $actual['x']) > 1.2 ? ' ' : '';
         $actual['texto'] .= $separador . $texto;
-        $actual['x'] = (float) $fragmento['x'] + estado_cuenta_pdf_ancho($texto, (float) $fragmento['tamano']);
+        $actual['x'] = (float) $fragmento['x'];
     }
 
     if ($actual !== null && $actual['texto'] !== '') {
@@ -742,20 +1028,113 @@ function estado_cuenta_pdf_ancho(string $texto, float $tamano): float
 
 function estado_cuenta_pdf_descomprimir(string $diccionario, string $datos): string
 {
-    if (preg_match('/\/Filter\s*\/FlateDecode\b/', $diccionario) === 1
-        || preg_match('/\/Filter\s*\[\s*\/FlateDecode\s*\]/', $diccionario) === 1
-    ) {
-        $plano = @gzuncompress($datos);
-        if ($plano === false) {
-            $plano = @gzinflate($datos);
-        }
-        if ($plano === false) {
-            $plano = @gzinflate(substr($datos, 2));
-        }
-        return $plano === false ? '' : $plano;
+    $filtros = [];
+    if (preg_match('/\/Filter\s*\[(.*?)\]/s', $diccionario, $lista) === 1) {
+        preg_match_all('/\/([A-Za-z0-9]+)/', $lista[1], $nombres);
+        $filtros = $nombres[1] ?? [];
+    } elseif (preg_match('/\/Filter\s*\/([A-Za-z0-9]+)/', $diccionario, $unico) === 1) {
+        $filtros = [$unico[1]];
     }
 
-    return $datos;
+    $plano = $datos;
+    foreach ($filtros as $filtro) {
+        if ($filtro !== 'FlateDecode') {
+            continue;
+        }
+        $inflado = @gzuncompress($plano);
+        if ($inflado === false) {
+            $inflado = @gzinflate($plano);
+        }
+        if ($inflado === false) {
+            $inflado = @gzinflate(substr($plano, 2));
+        }
+        $plano = $inflado === false ? '' : $inflado;
+    }
+
+    if ($plano === '') {
+        return '';
+    }
+
+    return estado_cuenta_pdf_predictor($diccionario, $plano);
+}
+
+function estado_cuenta_pdf_predictor(string $diccionario, string $datos): string
+{
+    $predictor = 1;
+    $columnas = 1;
+    $colores = 1;
+    $bits = 8;
+    if (preg_match('/\/DecodeParms\s*<<(.*?)>>/s', $diccionario, $parms) === 1) {
+        if (preg_match('/\/Predictor\s+(\d+)/', $parms[1], $m) === 1) {
+            $predictor = (int) $m[1];
+        }
+        if (preg_match('/\/Columns\s+(\d+)/', $parms[1], $m) === 1) {
+            $columnas = (int) $m[1];
+        }
+        if (preg_match('/\/Colors\s+(\d+)/', $parms[1], $m) === 1) {
+            $colores = (int) $m[1];
+        }
+        if (preg_match('/\/BitsPerComponent\s+(\d+)/', $parms[1], $m) === 1) {
+            $bits = (int) $m[1];
+        }
+    }
+
+    if ($predictor <= 1) {
+        return $datos;
+    }
+
+    $ancho = max(1, (int) ceil($columnas * $colores * $bits / 8));
+    $salida = '';
+    $anterior = str_repeat("\0", $ancho);
+    $offset = 0;
+    $largo = strlen($datos);
+
+    while ($offset + $ancho < $largo) {
+        $tipo = $predictor >= 10 ? ord($datos[$offset]) : $predictor;
+        $offset += $predictor >= 10 ? 1 : 0;
+        if ($offset + $ancho > $largo) {
+            break;
+        }
+        $fila = substr($datos, $offset, $ancho);
+        $offset += $ancho;
+        $reconstruida = '';
+
+        for ($i = 0; $i < $ancho; $i++) {
+            $actual = ord($fila[$i]);
+            $izquierda = $i > 0 ? ord($reconstruida[$i - 1]) : 0;
+            $arriba = ord($anterior[$i]);
+            $esquina = $i > 0 ? ord($anterior[$i - 1]) : 0;
+            $valor = match ($tipo) {
+                2, 11 => ($actual + $izquierda) & 255,
+                12 => ($actual + $arriba) & 255,
+                13 => ($actual + (int) floor(($izquierda + $arriba) / 2)) & 255,
+                14 => ($actual + estado_cuenta_pdf_paeth($izquierda, $arriba, $esquina)) & 255,
+                default => $actual,
+            };
+            $reconstruida .= chr($valor);
+        }
+
+        $salida .= $reconstruida;
+        $anterior = $reconstruida;
+    }
+
+    return $salida === '' ? $datos : $salida;
+}
+
+function estado_cuenta_pdf_paeth(int $izquierda, int $arriba, int $esquina): int
+{
+    $estimado = $izquierda + $arriba - $esquina;
+    $distIzquierda = abs($estimado - $izquierda);
+    $distArriba = abs($estimado - $arriba);
+    $distEsquina = abs($estimado - $esquina);
+    if ($distIzquierda <= $distArriba && $distIzquierda <= $distEsquina) {
+        return $izquierda;
+    }
+    if ($distArriba <= $distEsquina) {
+        return $arriba;
+    }
+
+    return $esquina;
 }
 
 function estado_cuenta_pdf_largo_stream(string $diccionario): ?int
@@ -828,45 +1207,98 @@ function estado_cuenta_pdf_dict_bloque(string $dict, string $clave): string
     return '';
 }
 
-function estado_cuenta_interpretar_linea(string $texto): array
+function estado_cuenta_interpretar_linea(string $texto, ?int $anio = null): array
 {
+    $anio = $anio ?? (int) date('Y');
     $fecha = null;
+    $fechaValor = null;
     $descripcion = null;
     $monto = null;
+    $cargo = null;
+    $abono = null;
     $saldo = null;
+    $meses = 'ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SET|SEP|OCT|NOV|DIC';
+    $resto = trim($texto);
 
-    if (preg_match('/^(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)\b(.*)$/u', $texto, $m) === 1) {
-        $fecha = estado_cuenta_fecha_iso($m[1]);
+    if (preg_match('/^(\d{1,2})\s*(' . $meses . ')\s+(\d{1,2})\s*(' . $meses . ')\s+(.+)$/iu', $resto, $m) === 1) {
+        $fecha = estado_cuenta_fecha_mes((int) $m[1], $m[2], $anio);
+        $fechaValor = estado_cuenta_fecha_mes((int) $m[3], $m[4], $anio);
+        $resto = trim($m[5]);
+    } elseif (preg_match('/^(\d{1,2}[\/\-]\d{1,2}(?:[\/\-]\d{2,4})?)\b(.*)$/u', $resto, $m) === 1) {
+        $fecha = estado_cuenta_fecha_iso($m[1], $anio);
         $resto = trim($m[2]);
-    } else {
-        $resto = $texto;
     }
 
-    if (preg_match_all('/-?\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|-?\d+[.,]\d{2}/', $resto, $montos) > 0) {
-        $valores = array_map('estado_cuenta_monto_decimal', $montos[0]);
-        if (count($valores) >= 2) {
-            $saldo = $valores[count($valores) - 1];
-            $monto = $valores[count($valores) - 2];
-        } elseif (count($valores) === 1 && $fecha !== null) {
-            $monto = $valores[0];
-        }
-
-        $descripcion = trim((string) preg_replace('/-?\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|-?\d+[.,]\d{2}/', '', $resto));
-        $descripcion = trim(preg_replace('/\s+/u', ' ', $descripcion) ?? $descripcion);
-        if ($descripcion === '') {
+    $importe = '-?\d{1,3}(?:,\d{3})*\.\d{2}|-?\d+\.\d{2}';
+    if (preg_match('/^(.*\S)\s+(' . $importe . ')\s+(' . $importe . ')$/u', $resto, $m) === 1) {
+        $descripcion = trim($m[1]);
+        $cargo = estado_cuenta_monto_decimal($m[2]);
+        $abono = estado_cuenta_monto_decimal($m[3]);
+    } elseif (preg_match('/^(' . $importe . ')\s+(' . $importe . ')$/u', $resto, $m) === 1) {
+        $cargo = estado_cuenta_monto_decimal($m[1]);
+        $abono = estado_cuenta_monto_decimal($m[2]);
+    } elseif (preg_match('/^(' . $importe . ')$/u', $resto, $m) === 1) {
+        $saldo = estado_cuenta_monto_decimal($m[1]);
+    } elseif (preg_match('/^(.*\S)\s+(' . $importe . ')$/u', $resto, $m) === 1) {
+        $descripcion = trim($m[1]);
+        $valor = estado_cuenta_monto_decimal($m[2]);
+        if (preg_match('/^SALDO ANTERIOR$/iu', $descripcion) === 1) {
+            $saldo = $valor;
+        } elseif ($fecha !== null) {
+            $monto = $valor;
+        } else {
             $descripcion = null;
         }
+    } elseif ($fecha !== null && $resto !== '') {
+        $descripcion = $resto;
+    }
+
+    if ($descripcion === '') {
+        $descripcion = null;
     }
 
     return [
         'fecha' => $fecha,
+        'fecha_valor' => $fechaValor,
         'descripcion' => $descripcion,
         'monto' => $monto,
+        'cargo' => $cargo,
+        'abono' => $abono,
         'saldo' => $saldo,
     ];
 }
 
-function estado_cuenta_fecha_iso(string $fecha): ?string
+function estado_cuenta_anio_desde_textos(array $textos): int
+{
+    foreach ($textos as $texto) {
+        $texto = (string) $texto;
+        if (preg_match('/\b\d{1,2}\/\d{1,2}\/(\d{2,4})\b/', $texto, $m) === 1) {
+            $anio = (int) $m[1];
+            return $anio < 100 ? 2000 + $anio : $anio;
+        }
+        if (preg_match('/\b(?:ENE|FEB|MAR|ABR|MAY|JUN|JUL|AGO|SET|SEP|OCT|NOV|DIC)(\d{2})\b/i', $texto, $m) === 1) {
+            return 2000 + (int) $m[1];
+        }
+    }
+
+    return (int) date('Y');
+}
+
+function estado_cuenta_fecha_mes(int $dia, string $mes, int $anio): ?string
+{
+    $meses = [
+        'ENE' => 1, 'FEB' => 2, 'MAR' => 3, 'ABR' => 4, 'MAY' => 5, 'JUN' => 6,
+        'JUL' => 7, 'AGO' => 8, 'SET' => 9, 'SEP' => 9, 'OCT' => 10, 'NOV' => 11, 'DIC' => 12,
+    ];
+    $numero = $meses[strtoupper($mes)] ?? 0;
+    if ($numero < 1 || !checkdate($numero, $dia, $anio)) {
+        return null;
+    }
+
+    return sprintf('%04d-%02d-%02d', $anio, $numero, $dia);
+}
+
+function estado_cuenta_fecha_iso(string $fecha, ?int $anioDefecto = null): ?string
 {
     $fecha = str_replace('-', '/', $fecha);
     $partes = explode('/', $fecha);
@@ -876,7 +1308,7 @@ function estado_cuenta_fecha_iso(string $fecha): ?string
 
     $dia = (int) $partes[0];
     $mes = (int) $partes[1];
-    $anio = isset($partes[2]) ? (int) $partes[2] : (int) date('Y');
+    $anio = isset($partes[2]) ? (int) $partes[2] : ($anioDefecto ?? (int) date('Y'));
     if ($anio < 100) {
         $anio += 2000;
     }

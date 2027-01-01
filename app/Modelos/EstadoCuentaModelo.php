@@ -33,8 +33,11 @@ function estado_cuenta_asegurar_tablas(): void
             numero_linea INT UNSIGNED NOT NULL,
             texto VARCHAR(1000) NOT NULL,
             fecha DATE NULL,
+            fecha_valor DATE NULL,
             descripcion VARCHAR(500) NULL,
             monto DECIMAL(14,2) NULL,
+            cargo DECIMAL(14,2) NULL,
+            abono DECIMAL(14,2) NULL,
             saldo DECIMAL(14,2) NULL,
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
@@ -47,6 +50,20 @@ function estado_cuenta_asegurar_tablas(): void
           DEFAULT CHARSET=utf8mb4
           COLLATE=utf8mb4_unicode_ci'
     );
+
+    estado_cuenta_asegurar_columna('fecha_valor', 'DATE NULL AFTER fecha');
+    estado_cuenta_asegurar_columna('cargo', 'DECIMAL(14,2) NULL AFTER monto');
+    estado_cuenta_asegurar_columna('abono', 'DECIMAL(14,2) NULL AFTER cargo');
+}
+
+function estado_cuenta_asegurar_columna(string $columna, string $definicion): void
+{
+    $stmt = db()->query('SHOW COLUMNS FROM estado_cuenta_lineas LIKE ' . db()->quote($columna));
+    if ($stmt !== false && $stmt->fetch()) {
+        return;
+    }
+
+    db()->exec('ALTER TABLE estado_cuenta_lineas ADD COLUMN ' . $columna . ' ' . $definicion);
 }
 
 function estado_cuenta_carpeta(): string
@@ -113,8 +130,10 @@ function estado_cuenta_lineas(int $estadoId): array
 {
     estado_cuenta_asegurar_tablas();
 
+    estado_cuenta_reinterpretar_lineas($estadoId);
+
     $stmt = db()->prepare(
-        'SELECT id, pagina, numero_linea, texto, fecha, descripcion, monto, saldo
+        'SELECT id, pagina, numero_linea, texto, fecha, fecha_valor, descripcion, monto, cargo, abono, saldo
          FROM estado_cuenta_lineas
          WHERE estado_id = :estado_id
          ORDER BY pagina ASC, numero_linea ASC, id ASC'
@@ -122,6 +141,47 @@ function estado_cuenta_lineas(int $estadoId): array
     $stmt->execute(['estado_id' => $estadoId]);
 
     return $stmt->fetchAll();
+}
+
+function estado_cuenta_reinterpretar_lineas(int $estadoId): void
+{
+    $stmt = db()->prepare(
+        'SELECT id, texto, fecha, fecha_valor, descripcion, monto, cargo, abono, saldo
+         FROM estado_cuenta_lineas
+         WHERE estado_id = :estado_id'
+    );
+    $stmt->execute(['estado_id' => $estadoId]);
+    $lineas = $stmt->fetchAll();
+    if ($lineas === []) {
+        return;
+    }
+
+    $anio = estado_cuenta_anio_desde_textos(array_column($lineas, 'texto'));
+    $actualizar = db()->prepare(
+        'UPDATE estado_cuenta_lineas
+         SET fecha = :fecha,
+             fecha_valor = :fecha_valor,
+             descripcion = :descripcion,
+             monto = :monto,
+             cargo = :cargo,
+             abono = :abono,
+             saldo = :saldo
+         WHERE id = :id'
+    );
+
+    foreach ($lineas as $linea) {
+        $datos = estado_cuenta_interpretar_linea((string) $linea['texto'], $anio);
+        $actualizar->execute([
+            'id' => (int) $linea['id'],
+            'fecha' => $datos['fecha'],
+            'fecha_valor' => $datos['fecha_valor'],
+            'descripcion' => $datos['descripcion'],
+            'monto' => $datos['monto'],
+            'cargo' => $datos['cargo'],
+            'abono' => $datos['abono'],
+            'saldo' => $datos['saldo'],
+        ]);
+    }
 }
 
 function estado_cuenta_ruta(array $estado): ?string
@@ -164,9 +224,9 @@ function estado_cuenta_guardar_pdf(?array $archivo, string $clave = ''): array
         return ['ok' => false, 'mensaje' => 'No se recibió el PDF del estado de cuenta.'];
     }
 
-    $cabecera = (string) file_get_contents($temporal, false, null, 0, 5);
-    if ($cabecera !== '%PDF-') {
-        return ['ok' => false, 'mensaje' => 'El archivo no es un PDF válido.'];
+    $inicio = (string) file_get_contents($temporal, false, null, 0, 1024);
+    if (estado_cuenta_pdf_normalizar($inicio) === null) {
+        return ['ok' => false, 'mensaje' => 'El archivo no es un PDF válido. Ábrelo, guárdalo otra vez como PDF y vuelve a subirlo.'];
     }
 
     $hash = hash_file('sha256', $temporal);
@@ -223,22 +283,26 @@ function estado_cuenta_guardar_pdf(?array $archivo, string $clave = ''): array
 
         $insertarLinea = $pdo->prepare(
             'INSERT INTO estado_cuenta_lineas
-                (estado_id, pagina, numero_linea, texto, fecha, descripcion, monto, saldo)
+                (estado_id, pagina, numero_linea, texto, fecha, fecha_valor, descripcion, monto, cargo, abono, saldo)
              VALUES
-                (:estado_id, :pagina, :numero_linea, :texto, :fecha, :descripcion, :monto, :saldo)'
+                (:estado_id, :pagina, :numero_linea, :texto, :fecha, :fecha_valor, :descripcion, :monto, :cargo, :abono, :saldo)'
         );
 
+        $anio = estado_cuenta_anio_desde_textos(array_column($lineas, 'texto'));
         foreach ($lineas as $linea) {
             $texto = (string) ($linea['texto'] ?? '');
-            $datos = estado_cuenta_interpretar_linea($texto);
+            $datos = estado_cuenta_interpretar_linea($texto, $anio);
             $insertarLinea->execute([
                 'estado_id' => $estadoId,
                 'pagina' => (int) ($linea['pagina'] ?? 1),
                 'numero_linea' => (int) ($linea['numero_linea'] ?? 0),
                 'texto' => $texto,
                 'fecha' => $datos['fecha'],
+                'fecha_valor' => $datos['fecha_valor'],
                 'descripcion' => $datos['descripcion'],
                 'monto' => $datos['monto'],
+                'cargo' => $datos['cargo'],
+                'abono' => $datos['abono'],
                 'saldo' => $datos['saldo'],
             ]);
         }
