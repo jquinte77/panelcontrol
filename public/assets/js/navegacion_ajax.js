@@ -14,7 +14,7 @@
   };
 
   const esArchivoDirecto = function (url) {
-    return /(?:factura_pdf_archivo|factura_pago_archivo|cobro_pago_archivo|constancia_archivo|backup_descargar)\.php/i.test(url)
+    return /(?:factura_pdf_archivo|factura_pago_archivo|cobro_pago_archivo|constancia_archivo|backup_descargar|estado_cuenta_archivo)\.php/i.test(url)
       || /\.(pdf|zip|jpg|jpeg|png)(?:$|\?)/i.test(url);
   };
 
@@ -226,7 +226,7 @@
     const datos = new FormData(formulario, evento.submitter || undefined);
     const metodo = (formulario.getAttribute('method') || 'get').toLowerCase();
     const espera = document.getElementById('estadoEspera');
-    if (espera && (formulario.classList.contains('formulario-espera') || formulario.classList.contains('formulario-subir-facturas'))) {
+    if (espera && (formulario.classList.contains('formulario-espera') || formulario.classList.contains('formulario-subir-facturas') || formulario.classList.contains('formulario-subir-estado'))) {
       espera.hidden = false;
       espera.classList.add('activo');
       document.body.classList.add('espera-activa');

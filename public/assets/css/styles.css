@@ -316,7 +316,8 @@ body {
     font-size: 0.72rem;
 }
 
-.formulario-subir-facturas .campo-archivo-zip {
+.formulario-subir-facturas .campo-archivo-zip,
+.formulario-subir-estado .campo-archivo-pdf {
     flex: 1 1 16rem;
     min-width: 0;
     max-width: 36rem;
@@ -725,6 +726,16 @@ form:has(input[name="comprobante"]) {
     }
 }
 
+.vista-compacta .tabla-estados-cuenta > :not(caption) > * > *,
+.vista-compacta .tabla-estado-cuenta > :not(caption) > * > * {
+    white-space: nowrap;
+}
+
+.vista-compacta .tabla-estado-cuenta .col-texto {
+    white-space: normal;
+    min-width: 12rem;
+}
+
 .vista-compacta .tabla-facturas .fila-detalle-factura > td {
     white-space: normal;
     background: rgba(13, 110, 253, 0.04);
@@ -1035,6 +1046,7 @@ body.espera-activa {
     .filtro-anio,
     .filtro-mes,
     .formulario-subir-facturas .campo-archivo-zip,
+    .formulario-subir-estado .campo-archivo-pdf,
     .formulario-plan .combo-cliente,
     .formulario-plan .combo-moneda,
     .formulario-plan .combo-periodicidad,

@@ -56,6 +56,29 @@ function menu_asegurar_pagos_factura(): void
     $stmt->execute();
 }
 
+function menu_asegurar_estado_cuenta(): void
+{
+    $categoria = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT NULL, \'categoria\', \'cat_banco\', \'Banco\', \'Estados de cuenta del banco\', NULL, \'bi-bank\', 4, 0, 1, 1
+         WHERE NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'cat_banco\')'
+    );
+    $categoria->execute();
+
+    db()->exec("UPDATE opcionesmenu SET orden = 5 WHERE codigo = 'cat_mantenimiento' AND orden < 5");
+
+    $opcion = db()->prepare(
+        'INSERT INTO opcionesmenu
+            (padre_id, tipo, codigo, titulo, descripcion, url, icono, orden, nivel, activo, visible)
+         SELECT id, \'opcion\', \'banco_estado_cuenta\', \'Estado de cuenta\', \'Subir el PDF del banco y convertirlo en registros\', \'estado_cuenta.php\', \'bi-file-earmark-pdf\', 1, 1, 1, 1
+         FROM opcionesmenu
+         WHERE codigo = \'cat_banco\'
+           AND NOT EXISTS (SELECT 1 FROM opcionesmenu WHERE codigo = \'banco_estado_cuenta\')'
+    );
+    $opcion->execute();
+}
+
 function menu_asegurar_mantenimiento(): void
 {
     $categoria = db()->prepare(
@@ -93,6 +116,7 @@ function menu_sidebar(): array
     menu_asegurar_contacto_cliente();
     menu_asegurar_pagos_factura();
     menu_asegurar_constancia_pago();
+    menu_asegurar_estado_cuenta();
     menu_asegurar_mantenimiento();
 
     $stmt = db()->query(

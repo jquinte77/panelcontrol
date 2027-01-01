@@ -11,6 +11,7 @@ require_once __DIR__ . '/Controladores/FacturaControlador.php';
 require_once __DIR__ . '/Controladores/CobroControlador.php';
 require_once __DIR__ . '/Controladores/RucControlador.php';
 require_once __DIR__ . '/Controladores/MantenimientoControlador.php';
+require_once __DIR__ . '/Controladores/EstadoCuentaControlador.php';
 
 $assetSolicitado = ruta_asset_solicitada();
 if ($assetSolicitado !== null) {
@@ -94,6 +95,10 @@ $mapa = [
     'backup_bd.php' => [MantenimientoControlador::class, 'backupBd'],
     'backup_uploads.php' => [MantenimientoControlador::class, 'backupUploads'],
     'backup_descargar.php' => [MantenimientoControlador::class, 'descargar'],
+    'estado_cuenta.php' => [EstadoCuentaControlador::class, 'listado'],
+    'estado_cuenta_ver.php' => [EstadoCuentaControlador::class, 'ver'],
+    'estado_cuenta_eliminar.php' => [EstadoCuentaControlador::class, 'eliminar'],
+    'estado_cuenta_archivo.php' => [EstadoCuentaControlador::class, 'archivo'],
 ];
 
 if (!isset($mapa[$ruta])) {
