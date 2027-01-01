@@ -33,10 +33,35 @@
                             </div>
                         </div>
                         <div class="card-body border-bottom">
-                            <form class="row g-2 align-items-center formulario-listado-ajax" method="post" action="<?= e(url_app('pagos.php')) ?>" data-listado="cobros">
+                            <form class="row g-2 align-items-end formulario-listado-ajax" method="post" action="<?= e(url_app('pagos.php')) ?>" data-listado="cobros">
                                 <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
                                 <input type="hidden" name="orden" id="ordenCobros" value="<?= e($orden ?? 'vence') ?>">
                                 <input type="hidden" name="dir" id="dirCobros" value="<?= e($dir ?? 'asc') ?>">
+                                <div class="col-12 col-md-auto">
+                                    <div class="d-flex gap-2 filtro-periodo">
+                                        <div class="filtro-periodo-campo">
+                                            <label class="form-label" for="anio">Año</label>
+                                            <select class="form-select form-select-sm filtro-anio" id="anio" name="anio">
+                                                <?php foreach ($anios as $anioOpcion): ?>
+                                                    <option value="<?= (int) $anioOpcion ?>" <?= (int) $anioOpcion === (int) $anio ? 'selected' : '' ?>>
+                                                        <?= (int) $anioOpcion ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                        <div class="filtro-periodo-campo">
+                                            <label class="form-label" for="mes">Mes</label>
+                                            <select class="form-select form-select-sm filtro-mes" id="mes" name="mes">
+                                                <option value="0" <?= (int) $mes === 0 ? 'selected' : '' ?>>Todos</option>
+                                                <?php foreach ($meses as $mesNumero => $mesNombre): ?>
+                                                    <option value="<?= (int) $mesNumero ?>" <?= (int) $mesNumero === (int) $mes ? 'selected' : '' ?>>
+                                                        <?= e($mesNombre) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
                                 <div class="col-12 col-md">
                                     <label class="visually-hidden" for="q">Buscar</label>
                                     <input
@@ -78,7 +103,7 @@
                                 <div class="col-6 col-md-auto">
                                     <div class="d-flex gap-2 filtro-acciones">
                                         <button type="submit" name="filtrar" value="1" class="btn btn-outline-primary btn-sm">Buscar</button>
-                                        <div class="<?= ($busqueda !== '' || ($estadosFiltro ?? []) !== []) ? '' : 'd-none' ?>" id="limpiarCobrosCaja">
+                                        <div class="<?= ($busqueda !== '' || ($estadosFiltro ?? []) !== [] || (int) $anio !== (int) date('Y') || (int) $mes !== (int) date('n')) ? '' : 'd-none' ?>" id="limpiarCobrosCaja">
                                             <button type="submit" name="limpiar" value="1" class="btn btn-outline-secondary btn-sm" formnovalidate>Limpiar</button>
                                         </div>
                                     </div>
@@ -121,7 +146,7 @@
                                     <?php if ($cobros === []): ?>
                                         <tr>
                                             <td colspan="9" class="text-center text-secondary py-2">
-                                                <?= ($busqueda === '' && ($estadosFiltro ?? []) === []) ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.' ?>
+                                                <?= ($busqueda === '' && ($estadosFiltro ?? []) === []) ? 'No hay cobros del mes y año seleccionados.' : 'No hay cobros que coincidan con la búsqueda.' ?>
                                             </td>
                                         </tr>
                                     <?php else: ?>

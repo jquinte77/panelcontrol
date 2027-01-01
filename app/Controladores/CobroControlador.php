@@ -16,17 +16,31 @@ final class CobroControlador
         if (!$ajax) {
             cobros_proceso_si_toca('panel');
         }
-        $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado', 'orden', 'dir'], [
+        $anioActual = (int) date('Y');
+        $mesActual = (int) date('n');
+        $filtros = filtros_listado_tomar('cobros', 'pagos.php', ['q', 'estado', 'orden', 'dir', 'anio', 'mes'], [
             'q' => '',
             'estado' => '',
             'orden' => 'vence',
             'dir' => 'asc',
+            'anio' => (string) $anioActual,
+            'mes' => (string) $mesActual,
         ], !$ajax);
         $busqueda = $filtros['q'];
         $estadosFiltro = cobro_estados_normalizar($filtros['estado']);
         $estado = cobro_estados_filtro_texto($estadosFiltro);
         [$orden, $dir] = cobro_orden_normalizar((string) ($filtros['orden'] ?? 'vence'), (string) ($filtros['dir'] ?? 'asc'));
-        $cobros = cobro_listar($busqueda, $estadosFiltro, $orden, $dir);
+        $anios = cobro_anios_filtro();
+        $anio = (int) $filtros['anio'];
+        $mes = (int) $filtros['mes'];
+        if (!in_array($anio, $anios, true)) {
+            $anio = $anioActual;
+        }
+        if ($mes !== 0 && ($mes < 1 || $mes > 12)) {
+            $mes = $mesActual;
+        }
+        $cobros = cobro_listar($busqueda, $estadosFiltro, $orden, $dir, $anio, $mes);
+        $filtroPredeterminado = $anio === $anioActual && $mes === $mesActual;
 
         if ($ajax) {
             $filas = [];
@@ -56,8 +70,10 @@ final class CobroControlador
             json_respuesta([
                 'ok' => true,
                 'cantidad' => texto_cantidad_registros(count($cobros)),
-                'vacio' => ($busqueda === '' && $estadosFiltro === []) ? 'Aún no hay cobros generados.' : 'No hay cobros que coincidan con la búsqueda.',
-                'mostrar_limpiar' => $busqueda !== '' || $estadosFiltro !== [],
+                'vacio' => ($busqueda === '' && $estadosFiltro === [])
+                    ? 'No hay cobros del mes y año seleccionados.'
+                    : 'No hay cobros que coincidan con la búsqueda.',
+                'mostrar_limpiar' => $busqueda !== '' || $estadosFiltro !== [] || !$filtroPredeterminado,
                 'orden' => $orden,
                 'dir' => $dir,
                 'cobros' => $filas,
@@ -73,6 +89,10 @@ final class CobroControlador
             'estadosFiltro' => $estadosFiltro,
             'orden' => $orden,
             'dir' => $dir,
+            'anio' => $anio,
+            'mes' => $mes,
+            'anios' => $anios,
+            'meses' => cobro_meses_filtro(),
             'cobros' => $cobros,
             'ultimoProceso' => cobro_ultimo_proceso(),
         ]);

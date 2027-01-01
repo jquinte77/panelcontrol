@@ -319,7 +319,7 @@
           casilla.checked = false;
         });
         actualizarFiltroEstados(formulario);
-        if (listado === 'facturas') {
+        if (listado === 'facturas' || listado === 'cobros') {
           const anio = formulario.querySelector('#anio');
           const mes = formulario.querySelector('#mes');
           if (anio) {

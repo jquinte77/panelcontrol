@@ -240,7 +240,37 @@ function cobro_orden_normalizar(string $orden, string $dir): array
     return [$orden, $dir];
 }
 
-function cobro_listar(string $busqueda = '', array|string $estado = '', string $orden = 'vence', string $dir = 'asc'): array
+function cobro_anios_filtro(): array
+{
+    $anioActual = (int) date('Y');
+    $anios = [];
+
+    for ($desplazamiento = 0; $desplazamiento < 5; $desplazamiento++) {
+        $anios[] = $anioActual - $desplazamiento;
+    }
+
+    return $anios;
+}
+
+function cobro_meses_filtro(): array
+{
+    return [
+        1 => 'Enero',
+        2 => 'Febrero',
+        3 => 'Marzo',
+        4 => 'Abril',
+        5 => 'Mayo',
+        6 => 'Junio',
+        7 => 'Julio',
+        8 => 'Agosto',
+        9 => 'Septiembre',
+        10 => 'Octubre',
+        11 => 'Noviembre',
+        12 => 'Diciembre',
+    ];
+}
+
+function cobro_listar(string $busqueda = '', array|string $estado = '', string $orden = 'vence', string $dir = 'asc', int $anio = 0, int $mes = 0): array
 {
     [$orden, $dir] = cobro_orden_normalizar($orden, $dir);
     $columnas = cobro_columnas_orden();
@@ -253,6 +283,16 @@ function cobro_listar(string $busqueda = '', array|string $estado = '', string $
     $condiciones = [];
     $params = [];
     $estados = cobro_estados_normalizar($estado);
+
+    if ($anio > 0) {
+        $condiciones[] = 'YEAR(co.fecha_vencimiento) = :anio';
+        $params['anio'] = $anio;
+    }
+
+    if ($mes >= 1 && $mes <= 12) {
+        $condiciones[] = 'MONTH(co.fecha_vencimiento) = :mes';
+        $params['mes'] = $mes;
+    }
 
     if ($busqueda !== '') {
         $condiciones[] = '(c.ruc LIKE :q_ruc
