@@ -1,5 +1,5 @@
-<div class="row">
-                        <div class="col-lg-3 col-6">
+<div class="row dashboard-resumen">
+                        <div class="col-6 col-lg-3">
                             <div class="small-box text-bg-primary">
                                 <div class="inner">
                                     <h3><?= $totalClientes ?></h3>
@@ -11,7 +11,7 @@
                                 </a>
                             </div>
                         </div>
-                        <div class="col-lg-3 col-6">
+                        <div class="col-6 col-lg-3">
                             <div class="small-box text-bg-success">
                                 <div class="inner">
                                     <h3><?= $totalFacturas ?></h3>
@@ -23,7 +23,7 @@
                                 </a>
                             </div>
                         </div>
-                        <div class="col-lg-3 col-6">
+                        <div class="col-6 col-lg-3">
                             <div class="small-box text-bg-warning">
                                 <div class="inner">
                                     <h3><?= $totalPlanesActivos ?></h3>
@@ -35,7 +35,7 @@
                                 </a>
                             </div>
                         </div>
-                        <div class="col-lg-3 col-6">
+                        <div class="col-6 col-lg-3">
                             <div class="small-box text-bg-danger">
                                 <div class="inner">
                                     <h3><?= $totalCobrosAbiertos ?></h3>
