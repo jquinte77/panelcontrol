@@ -148,7 +148,7 @@
                                                         data-pagos="<?= (float) $cobroCliente['monto_pagado'] > 0 ? '1' : '0' ?>"
                                                         title="Eliminar"
                                                     >
-                                                        <i class="bi bi-trash"></i> Eliminar
+                                                        <i class="bi bi-trash"></i>
                                                     </button>
                                                 </td>
                                             </tr>

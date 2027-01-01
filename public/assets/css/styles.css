@@ -83,14 +83,59 @@ body {
     z-index: 1034;
 }
 
+.vista-compacta .app-header .nav-link,
+.vista-compacta .app-header .navbar-nav .nav-link {
+    height: auto;
+}
+
+@media (max-width: 991.98px) {
+    html,
+    body.vista-compacta {
+        overflow-x: clip;
+        max-width: 100%;
+        touch-action: pan-y;
+    }
+
+    .vista-compacta.layout-fixed .app-wrapper,
+    .vista-compacta.layout-fixed .app-main,
+    .vista-compacta.layout-fixed .app-header {
+        max-width: 100%;
+    }
+
+    .vista-compacta.layout-fixed .app-wrapper {
+        overflow-x: clip;
+    }
+
+    .vista-compacta.layout-fixed .app-header {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        width: auto;
+        height: auto;
+        z-index: 1034;
+    }
+
+    .vista-compacta.layout-fixed .app-main {
+        padding-top: 2.5rem;
+    }
+
+    .vista-compacta .table-responsive {
+        max-width: 100%;
+        overflow-x: auto;
+        touch-action: pan-x pan-y;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
 .sidebar-open .app-header {
     z-index: 1040;
 }
 
 @media (max-width: 991.98px) {
     .sidebar-open .app-sidebar {
-        top: 51px;
-        height: calc(100dvh - 51px);
+        top: 2.5rem;
+        height: calc(100dvh - 2.5rem);
         bottom: auto;
     }
 }
@@ -781,7 +826,7 @@ form:has(input[name="comprobante"]) {
 }
 
 .vista-compacta .ficha-datos dd {
-    text-align: right;
+    text-align: left;
     overflow-wrap: anywhere;
 }
 
