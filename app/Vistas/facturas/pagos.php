@@ -33,27 +33,39 @@
                             <td><?= e(cobro_etiqueta_medio((string) $pago['medio_pago'])) ?></td>
                             <td><?= e((string) ($pago['nota'] ?: '—')) ?></td>
                             <td><?= e((string) $pago['archivo_original']) ?></td>
-                            <td class="text-end text-nowrap">
-                                <a class="btn btn-outline-primary btn-sm" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pago['id'])) ?>" target="_blank" rel="noopener" title="Ver comprobante">
-                                    <i class="bi bi-paperclip"></i>
-                                </a>
+                            <td class="text-end text-nowrap acciones-registro">
                                 <a class="btn btn-outline-success btn-sm" href="<?= e(url_app('factura_pago_pendiente.php?id=' . (int) $pago['id'])) ?>" title="Relacionar factura">
                                     Relacionar
                                 </a>
-                                <a class="btn btn-outline-secondary btn-sm" href="<?= e(url_app('factura_pago_nuevo.php?id=' . (int) $pago['id'])) ?>" title="Editar">
-                                    <i class="bi bi-pencil"></i>
-                                </a>
-                                <button
-                                    type="button"
-                                    class="btn btn-outline-danger btn-sm"
-                                    data-bs-toggle="modal"
-                                    data-bs-target="#modalEliminarPago"
-                                    data-id="<?= (int) $pago['id'] ?>"
-                                    data-nombre="<?= e(formato_fecha((string) $pago['fecha_pago']) . ' · ' . factura_importe($pago['monto']) . ' · ' . (string) $pago['archivo_original']) ?>"
-                                    title="Eliminar"
-                                >
-                                    <i class="bi bi-trash"></i>
-                                </button>
+                                <div class="dropdown d-inline-block">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false" title="Acciones">
+                                        <i class="bi bi-three-dots-vertical"></i>
+                                    </button>
+                                    <ul class="dropdown-menu dropdown-menu-end">
+                                        <li>
+                                            <a class="dropdown-item" href="<?= e(url_app('factura_pago_archivo.php?pago_id=' . (int) $pago['id'])) ?>" target="_blank" rel="noopener">
+                                                <i class="bi bi-paperclip me-2"></i>Ver comprobante
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" href="<?= e(url_app('factura_pago_nuevo.php?id=' . (int) $pago['id'])) ?>">
+                                                <i class="bi bi-pencil me-2"></i>Editar
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <button
+                                                type="button"
+                                                class="dropdown-item text-danger"
+                                                data-bs-toggle="modal"
+                                                data-bs-target="#modalEliminarPago"
+                                                data-id="<?= (int) $pago['id'] ?>"
+                                                data-nombre="<?= e(formato_fecha((string) $pago['fecha_pago']) . ' · ' . factura_importe($pago['monto']) . ' · ' . (string) $pago['archivo_original']) ?>"
+                                            >
+                                                <i class="bi bi-trash me-2"></i>Eliminar
+                                            </button>
+                                        </li>
+                                    </ul>
+                                </div>
                             </td>
                         </tr>
                     <?php endforeach; ?>

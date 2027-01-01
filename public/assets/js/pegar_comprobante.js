@@ -40,8 +40,8 @@ function iniciarPegarComprobante() {
 
   const botonEliminar = document.createElement('button');
   botonEliminar.type = 'button';
-  botonEliminar.className = 'btn btn-outline-danger btn-sm';
-  botonEliminar.textContent = 'Eliminar';
+  botonEliminar.className = 'btn btn-outline-danger btn-sm btn-eliminar-texto';
+  botonEliminar.innerHTML = '<i class="bi bi-trash"></i> <span class="etiqueta-eliminar">Eliminar</span>';
   botonEliminar.title = 'Quitar archivo adjunto';
   filaAdjunto.appendChild(botonEliminar);
 

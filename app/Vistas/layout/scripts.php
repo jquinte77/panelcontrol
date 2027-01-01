@@ -6,10 +6,10 @@
     <script src="<?= e(asset('assets/js/calendario_fecha.js')) ?>?v=fecha3"></script>
     <script src="<?= e(asset('assets/js/campo_decimal.js')) ?>?v=decimal2"></script>
     <script src="<?= e(asset('assets/js/campo_correo.js')) ?>?v=correo2"></script>
-    <script src="<?= e(asset('assets/js/pegar_comprobante.js')) ?>?v=pegar6"></script>
+    <script src="<?= e(asset('assets/js/pegar_comprobante.js')) ?>?v=pegar7"></script>
     <script src="<?= e(asset('assets/js/consulta_ruc.js')) ?>?v=ruc2"></script>
-    <script src="<?= e(asset('assets/js/listado_ajax.js')) ?>?v=ajax9"></script>
-    <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>?v=detalle3"></script>
+    <script src="<?= e(asset('assets/js/listado_ajax.js')) ?>?v=ajax10"></script>
+    <script src="<?= e(asset('assets/js/facturas_listado.js')) ?>?v=detalle4"></script>
     <script src="<?= e(asset('assets/js/navegacion_ajax.js')) ?>?v=nav4"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function () {

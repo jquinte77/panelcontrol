@@ -58,12 +58,12 @@
                             <?php endif; ?>
                             <button
                                 type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="btn btn-outline-danger btn-sm btn-eliminar-texto"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalEliminarCobro"
                                 title="Eliminar"
                             >
-                                <i class="bi bi-trash"></i> Eliminar
+                                <i class="bi bi-trash"></i> <span class="etiqueta-eliminar">Eliminar</span>
                             </button>
                         </div>
                     </div>

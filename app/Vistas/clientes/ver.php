@@ -31,11 +31,12 @@
                             <a href="<?= e(url_app('plan_form.php?cliente_id=' . (int) $cliente['id'])) ?>" class="btn btn-outline-primary btn-sm" title="Nuevo plan">Nuevo</a>
                             <button
                                 type="button"
-                                class="btn btn-outline-danger btn-sm"
+                                class="btn btn-outline-danger btn-sm btn-eliminar-texto"
                                 data-bs-toggle="modal"
                                 data-bs-target="#modalEliminar"
+                                title="Eliminar"
                             >
-                                <i class="bi bi-trash"></i> Eliminar
+                                <i class="bi bi-trash"></i> <span class="etiqueta-eliminar">Eliminar</span>
                             </button>
                         </div>
                     </div>

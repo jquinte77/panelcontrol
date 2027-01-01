@@ -46,7 +46,7 @@
           ? '<span class="badge text-bg-info">Parcial</span>'
           : '<span class="badge text-bg-warning">Pendiente</span>');
       const comprobante = factura.tiene_pagos || factura.pagado
-        ? '<a class="btn btn-outline-primary btn-sm" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '" title="Ver comprobantes"><i class="bi bi-paperclip"></i></a>'
+        ? '<li><a class="dropdown-item" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '"><i class="bi bi-paperclip me-2"></i>Ver comprobantes</a></li>'
         : '';
 
       return '<tr>'
@@ -57,12 +57,16 @@
         + '<td class="col-moneda">' + escaparHtml(factura.moneda) + '</td>'
         + '<td class="text-end col-importe">' + escaparHtml(factura.importe) + '</td>'
         + '<td>' + pago + '</td>'
-        + '<td class="text-end">'
-        + '<button type="button" class="btn btn-outline-primary btn-sm btn-detalle-factura" data-detalle="' + escaparHtml(detalleId) + '" data-items="' + escaparHtml(base + 'factura_items.php?id=' + id) + '" aria-expanded="false" aria-controls="' + escaparHtml(detalleId) + '" title="Ver contenido vendido"><i class="bi bi-chevron-down"></i></button> '
-        + '<a class="btn btn-outline-secondary btn-sm" href="' + escaparHtml(base + 'factura_ver.php?id=' + id) + '" title="Ver"><i class="bi bi-eye"></i></a> '
-        + '<a class="btn btn-outline-primary btn-sm" href="' + escaparHtml(base + 'factura_pdf_enlace.php?id=' + id) + '" title="Generar PDF y enviar enlace"><i class="bi bi-file-earmark-pdf"></i></a> '
-        + '<a class="btn btn-outline-success btn-sm" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '" title="' + (estadoPago === 'pagado' ? 'Ver pagos' : 'Registrar pago') + '"><i class="bi bi-cash-coin"></i></a> '
+        + '<td class="text-end acciones-registro">'
+        + '<div class="dropdown">'
+        + '<button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' aria-expanded="false" title="Acciones"><i class="bi bi-three-dots-vertical"></i></button>'
+        + '<ul class="dropdown-menu dropdown-menu-end">'
+        + '<li><a class="dropdown-item" href="' + escaparHtml(base + 'factura_ver.php?id=' + id) + '"><i class="bi bi-eye me-2"></i>Ver factura</a></li>'
+        + '<li><button type="button" class="dropdown-item btn-detalle-factura" data-detalle="' + escaparHtml(detalleId) + '" data-items="' + escaparHtml(base + 'factura_items.php?id=' + id) + '" aria-expanded="false" aria-controls="' + escaparHtml(detalleId) + '"><i class="bi bi-list-ul me-2"></i>Ver contenido vendido</button></li>'
+        + '<li><a class="dropdown-item" href="' + escaparHtml(base + 'factura_pdf_enlace.php?id=' + id) + '"><i class="bi bi-file-earmark-pdf me-2"></i>PDF y enlace</a></li>'
+        + '<li><a class="dropdown-item" href="' + escaparHtml(base + 'factura_pago.php?id=' + id) + '"><i class="bi bi-cash-coin me-2"></i>' + (estadoPago === 'pagado' ? 'Ver pagos' : 'Registrar pago') + '</a></li>'
         + comprobante
+        + '</ul></div>'
         + '</td></tr>';
     }).join('');
   }
