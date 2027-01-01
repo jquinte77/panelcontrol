@@ -323,6 +323,12 @@ body {
     max-width: 36rem;
 }
 
+.formulario-subir-estado .campo-clave-pdf {
+    flex: 0 1 12rem;
+    min-width: 9rem;
+    max-width: 14rem;
+}
+
 .formulario-subir-facturas .btn {
     flex: 0 0 auto;
 }
@@ -1047,6 +1053,7 @@ body.espera-activa {
     .filtro-mes,
     .formulario-subir-facturas .campo-archivo-zip,
     .formulario-subir-estado .campo-archivo-pdf,
+    .formulario-subir-estado .campo-clave-pdf,
     .formulario-plan .combo-cliente,
     .formulario-plan .combo-moneda,
     .formulario-plan .combo-periodicidad,

@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-function estado_cuenta_pdf_extraer(string $ruta): array
+require_once __DIR__ . '/EstadoCuentaPdfClaveServicio.php';
+
+function estado_cuenta_pdf_extraer(string $ruta, string $clave = ''): array
 {
     if (!is_file($ruta)) {
         return ['ok' => false, 'mensaje' => 'No se encontró el PDF del estado de cuenta.'];
@@ -17,11 +19,12 @@ function estado_cuenta_pdf_extraer(string $ruta): array
         return ['ok' => false, 'mensaje' => 'El archivo no es un PDF válido.'];
     }
 
-    if (preg_match('/\/Encrypt\b/', $raw) === 1) {
-        return ['ok' => false, 'mensaje' => 'El PDF está protegido con contraseña. Quita la clave y vuelve a subirlo.'];
+    $preparado = estado_cuenta_pdf_preparar_clave($raw, $clave);
+    if (empty($preparado['ok'])) {
+        return $preparado;
     }
 
-    $objetos = estado_cuenta_pdf_objetos($raw);
+    $objetos = estado_cuenta_pdf_objetos($raw, $preparado['cifrado'] ?? null);
     $paginas = estado_cuenta_pdf_paginas($objetos);
     $fragmentos = [];
 
@@ -58,14 +61,16 @@ function estado_cuenta_pdf_extraer(string $ruta): array
     ];
 }
 
-function estado_cuenta_pdf_objetos(string $raw): array
+function estado_cuenta_pdf_objetos(string $raw, ?array $cifrado = null): array
 {
     $objetos = [];
     $offset = 0;
     $largo = strlen($raw);
+    $encryptId = $cifrado !== null ? estado_cuenta_pdf_encrypt_id($raw) : null;
 
     while ($offset < $largo && preg_match('/(\d+)\s+(\d+)\s+obj\b/', $raw, $inicio, PREG_OFFSET_CAPTURE, $offset) === 1) {
         $id = (int) $inicio[1][0];
+        $gen = (int) $inicio[2][0];
         $cuerpoInicio = $inicio[0][1] + strlen($inicio[0][0]);
         $streamPos = stripos($raw, 'stream', $cuerpoInicio);
         $endobjPos = stripos($raw, 'endobj', $cuerpoInicio);
@@ -96,15 +101,24 @@ function estado_cuenta_pdf_objetos(string $raw): array
                 $datos = preg_replace("/\r\n$|\n$|\r$/", '', $datos) ?? $datos;
             }
 
+            if ($cifrado !== null && $id !== $encryptId && estado_cuenta_pdf_debe_descifrar($diccionario, $cifrado)) {
+                $datos = estado_cuenta_pdf_descifrar_datos($cifrado, $id, $gen, (string) $datos, (string) $cifrado['stm']);
+                $diccionario = estado_cuenta_pdf_descifrar_dict($diccionario, $cifrado, $id, $gen);
+            }
+
             $stream = estado_cuenta_pdf_descomprimir($diccionario, (string) $datos);
             $offset = $finStream === false ? $endobjPos + 6 : $finStream + 9;
         } else {
             $diccionario = substr($raw, $cuerpoInicio, $endobjPos - $cuerpoInicio);
+            if ($cifrado !== null && $id !== $encryptId && estado_cuenta_pdf_debe_descifrar($diccionario, $cifrado)) {
+                $diccionario = estado_cuenta_pdf_descifrar_dict($diccionario, $cifrado, $id, $gen);
+            }
             $offset = $endobjPos + 6;
         }
 
         $objetos[$id] = [
             'id' => $id,
+            'gen' => $gen,
             'dict' => $diccionario,
             'stream' => $stream,
         ];
@@ -121,6 +135,15 @@ function estado_cuenta_pdf_objetos(string $raw): array
     }
 
     return $objetos;
+}
+
+function estado_cuenta_pdf_debe_descifrar(string $diccionario, array $cifrado): bool
+{
+    if (!empty($cifrado['encrypt_metadata'])) {
+        return true;
+    }
+
+    return !estado_cuenta_pdf_dict_tiene($diccionario, 'Type', 'Metadata');
 }
 
 function estado_cuenta_pdf_objetos_comprimidos(array $objeto): array

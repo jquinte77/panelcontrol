@@ -24,7 +24,10 @@ final class EstadoCuentaControlador
             }
 
             try {
-                $resultado = estado_cuenta_guardar_pdf($_FILES['archivo_pdf'] ?? null);
+                $resultado = estado_cuenta_guardar_pdf(
+                    $_FILES['archivo_pdf'] ?? null,
+                    (string) ($_POST['clave_pdf'] ?? '')
+                );
             } catch (Throwable $e) {
                 error_log('Error al cargar estado de cuenta: ' . $e->getMessage());
                 flash('danger', 'No se pudo cargar el PDF. Revisa el archivo y el permiso de escritura en uploads/estados_cuenta.');

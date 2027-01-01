@@ -7,9 +7,9 @@
             <input type="hidden" name="csrf_token" value="<?= e(csrf_token()) ?>">
             <div class="d-flex flex-wrap align-items-baseline column-gap-2 mb-1">
                 <label class="form-label mb-0" for="archivo_pdf">PDF del banco</label>
-                <span class="text-secondary">Cada línea del PDF se guarda como un registro. Hasta 15 MB.</span>
+                <span class="text-secondary">Cada línea del PDF se guarda como un registro. Hasta 15 MB. Si el banco pide clave, escríbela; no se guarda.</span>
             </div>
-            <div class="d-flex align-items-center gap-2">
+            <div class="d-flex flex-wrap align-items-center gap-2">
                 <input
                     type="file"
                     class="form-control form-control-sm campo-archivo-pdf"
@@ -17,6 +17,14 @@
                     name="archivo_pdf"
                     accept=".pdf,application/pdf"
                     required
+                >
+                <input
+                    type="password"
+                    class="form-control form-control-sm campo-clave-pdf"
+                    id="clave_pdf"
+                    name="clave_pdf"
+                    placeholder="Contraseña del PDF"
+                    autocomplete="off"
                 >
                 <button type="submit" class="btn btn-primary btn-sm text-nowrap" title="Subir y convertir">
                     <i class="bi bi-upload"></i> Subir

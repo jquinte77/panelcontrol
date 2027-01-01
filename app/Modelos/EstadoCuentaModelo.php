@@ -136,7 +136,7 @@ function estado_cuenta_ruta(array $estado): ?string
     return is_file($ruta) ? $ruta : null;
 }
 
-function estado_cuenta_guardar_pdf(?array $archivo): array
+function estado_cuenta_guardar_pdf(?array $archivo, string $clave = ''): array
 {
     estado_cuenta_asegurar_tablas();
 
@@ -185,7 +185,7 @@ function estado_cuenta_guardar_pdf(?array $archivo): array
         ];
     }
 
-    $extraido = estado_cuenta_pdf_extraer($temporal);
+    $extraido = estado_cuenta_pdf_extraer($temporal, $clave);
     if (empty($extraido['ok'])) {
         return ['ok' => false, 'mensaje' => (string) ($extraido['mensaje'] ?? 'No se pudo leer el PDF.')];
     }
