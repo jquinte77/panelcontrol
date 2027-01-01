@@ -14,7 +14,7 @@
   };
 
   const esArchivoDirecto = function (url) {
-    return /(?:factura_pdf_archivo|factura_pago_archivo|cobro_pago_archivo|constancia_archivo)\.php/i.test(url)
+    return /(?:factura_pdf_archivo|factura_pago_archivo|cobro_pago_archivo|constancia_archivo|backup_descargar)\.php/i.test(url)
       || /\.(pdf|zip|jpg|jpeg|png)(?:$|\?)/i.test(url);
   };
 

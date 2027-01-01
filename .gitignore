@@ -11,6 +11,12 @@
 /uploads/pagos/*
 !/uploads/pagos/.htaccess
 
+# Copias de seguridad generadas desde el panel
+/backups/bd/*
+!/backups/bd/.htaccess
+/backups/uploads/*
+!/backups/uploads/.htaccess
+
 # Copia anterior a la reorganización MVC
 /_antes_mvc/
 

@@ -10,6 +10,7 @@ require_once __DIR__ . '/Controladores/PlanControlador.php';
 require_once __DIR__ . '/Controladores/FacturaControlador.php';
 require_once __DIR__ . '/Controladores/CobroControlador.php';
 require_once __DIR__ . '/Controladores/RucControlador.php';
+require_once __DIR__ . '/Controladores/MantenimientoControlador.php';
 
 $assetSolicitado = ruta_asset_solicitada();
 if ($assetSolicitado !== null) {
@@ -90,6 +91,9 @@ $mapa = [
     'constancia_pago.php' => [CobroControlador::class, 'constanciaPublica'],
     'constancia_archivo.php' => [CobroControlador::class, 'constanciaArchivo'],
     'proceso_cobros.php' => [CobroControlador::class, 'proceso'],
+    'backup_bd.php' => [MantenimientoControlador::class, 'backupBd'],
+    'backup_uploads.php' => [MantenimientoControlador::class, 'backupUploads'],
+    'backup_descargar.php' => [MantenimientoControlador::class, 'descargar'],
 ];
 
 if (!isset($mapa[$ruta])) {
