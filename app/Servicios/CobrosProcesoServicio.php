@@ -144,7 +144,8 @@ function cobro_vencimientos_a_generar(array $plan, DateTimeImmutable $hoy): arra
 function cobro_ajustar_primer_periodo_corto(array $plan): void
 {
     $stmt = db()->prepare(
-        'SELECT id, periodo_inicio, fecha_vencimiento, monto_pagado, estado
+        'SELECT id, periodo_inicio, fecha_vencimiento, estado,
+                ' . cobro_sql_monto_pagado('cobros') . ' AS monto_pagado
          FROM cobros
          WHERE plan_id = :plan_id
          ORDER BY fecha_vencimiento ASC, id ASC'
@@ -192,14 +193,12 @@ function cobro_ajustar_primer_periodo_corto(array $plan): void
     $actualizar = db()->prepare(
         'UPDATE cobros
          SET periodo_fin = :periodo_fin,
-             periodo_etiqueta = :periodo_etiqueta,
              fecha_aviso = :fecha_aviso,
              fecha_vencimiento = :fecha_vencimiento
          WHERE id = :id'
     );
     $actualizar->execute([
         'periodo_fin' => $nuevoTexto,
-        'periodo_etiqueta' => cobro_etiqueta_periodo($inicioPlan, $nuevoVencimiento),
         'fecha_aviso' => $aviso->format('Y-m-d'),
         'fecha_vencimiento' => $nuevoTexto,
         'id' => (int) $cobro['id'],
@@ -218,10 +217,10 @@ function cobro_generar_periodos(DateTimeImmutable $hoy): int
     );
     $insertar = db()->prepare(
         'INSERT INTO cobros
-            (plan_id, cliente_id, concepto, periodo_inicio, periodo_fin, periodo_etiqueta,
+            (plan_id, cliente_id, concepto, periodo_inicio, periodo_fin,
              monto, moneda, fecha_aviso, fecha_vencimiento, estado)
          VALUES
-            (:plan_id, :cliente_id, :concepto, :periodo_inicio, :periodo_fin, :periodo_etiqueta,
+            (:plan_id, :cliente_id, :concepto, :periodo_inicio, :periodo_fin,
              :monto, :moneda, :fecha_aviso, :fecha_vencimiento, :estado)'
     );
 
@@ -266,7 +265,6 @@ function cobro_generar_periodos(DateTimeImmutable $hoy): int
                 'concepto' => $plan['concepto'],
                 'periodo_inicio' => $periodo['periodo_inicio']->format('Y-m-d'),
                 'periodo_fin' => $periodo['periodo_fin']->format('Y-m-d'),
-                'periodo_etiqueta' => cobro_etiqueta_periodo($periodo['periodo_inicio'], $periodo['periodo_fin']),
                 'monto' => $plan['monto'],
                 'moneda' => $plan['moneda'],
                 'fecha_aviso' => $periodo['fecha_aviso']->format('Y-m-d'),
@@ -353,8 +351,6 @@ function cobro_enviar_aviso(array $cobro, string $tipo): array
             'UPDATE cobros
              SET estado = CASE WHEN estado = \'pendiente\' THEN \'avisado\' ELSE estado END,
                  fecha_solicitud = NOW(),
-                 destinatario_aviso = :destinatario,
-                 asunto_aviso = :asunto,
                  ultimo_error_aviso = NULL
              WHERE id = :id'
         );
@@ -362,8 +358,6 @@ function cobro_enviar_aviso(array $cobro, string $tipo): array
         $stmt = db()->prepare(
             'UPDATE cobros
              SET fecha_recordatorio = NOW(),
-                 destinatario_aviso = :destinatario,
-                 asunto_aviso = :asunto,
                  ultimo_error_aviso = NULL
              WHERE id = :id'
         );
@@ -372,16 +366,12 @@ function cobro_enviar_aviso(array $cobro, string $tipo): array
             'UPDATE cobros
              SET estado = CASE WHEN estado = \'pagado\' THEN estado ELSE \'vencido\' END,
                  fecha_mora = NOW(),
-                 destinatario_aviso = :destinatario,
-                 asunto_aviso = :asunto,
                  ultimo_error_aviso = NULL
              WHERE id = :id'
         );
     }
 
     $stmt->execute([
-        'destinatario' => $correo,
-        'asunto' => $asunto,
         'id' => (int) $cobro['id'],
     ]);
 
@@ -396,7 +386,8 @@ function cobro_procesar_avisos(DateTimeImmutable $hoy): array
     $hoyTexto = $hoy->format('Y-m-d');
 
     $stmt = db()->query(
-        "SELECT co.*, c.ruc, c.razon_social, c.correo, p.dias_aviso
+        "SELECT co.*, c.ruc, c.razon_social, c.correo, p.dias_aviso,
+                " . cobro_sql_calculados('co') . "
          FROM cobros co
          INNER JOIN clientes c ON c.id = co.cliente_id
          INNER JOIN planes_cobro p ON p.id = co.plan_id

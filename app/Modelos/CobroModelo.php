@@ -100,6 +100,24 @@ function cobro_saldo(array $cobro): float
     return max(0, round((float) $cobro['monto'] - (float) $cobro['monto_pagado'], 2));
 }
 
+function cobro_sql_monto_pagado(string $alias = 'co'): string
+{
+    return 'COALESCE((SELECT SUM(cp.monto) FROM cobro_pagos cp WHERE cp.cobro_id = ' . $alias . '.id), 0)';
+}
+
+function cobro_sql_periodo_etiqueta(string $alias = 'co'): string
+{
+    return 'CONCAT(DATE_FORMAT(' . $alias . '.periodo_inicio, \'%d/%m/%Y\'), \' al \', DATE_FORMAT(' . $alias . '.periodo_fin, \'%d/%m/%Y\'))';
+}
+
+function cobro_sql_calculados(string $alias = 'co'): string
+{
+    return cobro_sql_monto_pagado($alias) . ' AS monto_pagado, '
+        . cobro_sql_periodo_etiqueta($alias) . ' AS periodo_etiqueta, '
+        . '(SELECT ca.destinatario FROM cobro_avisos ca WHERE ca.cobro_id = ' . $alias . '.id AND ca.resultado = \'enviado\' ORDER BY ca.id DESC LIMIT 1) AS destinatario_aviso, '
+        . '(SELECT ca.asunto FROM cobro_avisos ca WHERE ca.cobro_id = ' . $alias . '.id ORDER BY ca.id DESC LIMIT 1) AS asunto_aviso';
+}
+
 function cobro_asegurar_enlace(): void
 {
     $columna = db()->query("SHOW COLUMNS FROM cobros LIKE 'enlace_token'")->fetch();
@@ -107,7 +125,7 @@ function cobro_asegurar_enlace(): void
         return;
     }
 
-    db()->exec('ALTER TABLE cobros ADD enlace_token VARCHAR(32) NULL AFTER asunto_aviso');
+    db()->exec('ALTER TABLE cobros ADD enlace_token VARCHAR(32) NULL AFTER ultimo_error_aviso');
     db()->exec('CREATE UNIQUE INDEX uk_cobros_enlace ON cobros (enlace_token)');
 }
 
@@ -165,7 +183,8 @@ function cobro_por_token(string $token): ?array
 
     $stmt = db()->prepare(
         'SELECT co.*, c.ruc, c.razon_social, c.correo, c.telefono,
-                p.periodicidad, p.dias_aviso, p.estado AS plan_estado
+                p.periodicidad, p.dias_aviso, p.estado AS plan_estado,
+                ' . cobro_sql_calculados('co') . '
          FROM cobros co
          INNER JOIN clientes c ON c.id = co.cliente_id
          INNER JOIN planes_cobro p ON p.id = co.plan_id
@@ -182,7 +201,8 @@ function cobro_por_id(int $id): ?array
 {
     $stmt = db()->prepare(
         'SELECT co.*, c.ruc, c.razon_social, c.correo, c.telefono,
-                p.periodicidad, p.dias_aviso, p.estado AS plan_estado
+                p.periodicidad, p.dias_aviso, p.estado AS plan_estado,
+                ' . cobro_sql_calculados('co') . '
          FROM cobros co
          INNER JOIN clientes c ON c.id = co.cliente_id
          INNER JOIN planes_cobro p ON p.id = co.plan_id
@@ -202,7 +222,7 @@ function cobro_columnas_orden(): array
         'concepto' => 'co.concepto',
         'periodo' => 'co.periodo_inicio',
         'monto' => 'co.monto',
-        'saldo' => '(co.monto - co.monto_pagado)',
+        'saldo' => '(co.monto - ' . cobro_sql_monto_pagado('co') . ')',
         'aviso' => 'co.fecha_aviso',
         'vence' => 'co.fecha_vencimiento',
         'estado' => 'co.estado',
@@ -224,9 +244,10 @@ function cobro_listar(string $busqueda = '', array|string $estado = '', string $
 {
     [$orden, $dir] = cobro_orden_normalizar($orden, $dir);
     $columnas = cobro_columnas_orden();
-    $sql = 'SELECT co.id, co.plan_id, co.cliente_id, co.concepto, co.periodo_etiqueta,
-                   co.monto, co.moneda, co.monto_pagado, co.fecha_aviso, co.fecha_vencimiento,
-                   co.estado, co.fecha_solicitud, c.ruc, c.razon_social, c.correo
+    $sql = 'SELECT co.id, co.plan_id, co.cliente_id, co.concepto, co.periodo_inicio, co.periodo_fin,
+                   co.monto, co.moneda, co.fecha_aviso, co.fecha_vencimiento,
+                   co.estado, co.fecha_solicitud, c.ruc, c.razon_social, c.correo,
+                   ' . cobro_sql_calculados('co') . '
             FROM cobros co
             INNER JOIN clientes c ON c.id = co.cliente_id';
     $condiciones = [];
@@ -237,7 +258,7 @@ function cobro_listar(string $busqueda = '', array|string $estado = '', string $
         $condiciones[] = '(c.ruc LIKE :q_ruc
                         OR c.razon_social LIKE :q_razon
                         OR co.concepto LIKE :q_concepto
-                        OR co.periodo_etiqueta LIKE :q_periodo)';
+                        OR ' . cobro_sql_periodo_etiqueta('co') . ' LIKE :q_periodo)';
         $like = '%' . $busqueda . '%';
         $params['q_ruc'] = $like;
         $params['q_razon'] = $like;
@@ -363,7 +384,8 @@ function cobro_eliminar(int $id): void
 function cobro_listar_por_cliente(int $clienteId): array
 {
     $stmt = db()->prepare(
-        'SELECT id, concepto, periodo_etiqueta, monto, moneda, monto_pagado, fecha_vencimiento, estado
+        'SELECT id, concepto, monto, moneda, fecha_vencimiento, estado,
+                ' . cobro_sql_calculados('cobros') . '
          FROM cobros
          WHERE cliente_id = :cliente_id
          ORDER BY fecha_vencimiento DESC, id DESC'
@@ -376,7 +398,8 @@ function cobro_listar_por_cliente(int $clienteId): array
 function cobro_listar_por_plan(int $planId): array
 {
     $stmt = db()->prepare(
-        'SELECT id, concepto, periodo_etiqueta, monto, moneda, monto_pagado, fecha_vencimiento, estado
+        'SELECT id, concepto, monto, moneda, fecha_vencimiento, estado,
+                ' . cobro_sql_calculados('cobros') . '
          FROM cobros
          WHERE plan_id = :plan_id
          ORDER BY fecha_vencimiento DESC, id DESC'
@@ -663,11 +686,10 @@ function cobro_recalcular_pago(int $cobroId): void
 
     $update = db()->prepare(
         'UPDATE cobros
-         SET monto_pagado = :monto_pagado, estado = :estado
+         SET estado = :estado
          WHERE id = :id'
     );
     $update->execute([
-        'monto_pagado' => number_format($pagado, 2, '.', ''),
         'estado' => $estado,
         'id' => $cobroId,
     ]);

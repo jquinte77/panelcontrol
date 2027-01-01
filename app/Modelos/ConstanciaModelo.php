@@ -13,7 +13,6 @@ function constancia_asegurar_tabla(): void
         'CREATE TABLE IF NOT EXISTS cobro_constancias (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             cobro_id INT UNSIGNED NOT NULL,
-            cliente_id INT UNSIGNED NOT NULL,
             fecha_pago DATE NOT NULL,
             monto DECIMAL(12,2) NOT NULL,
             medio_pago VARCHAR(40) NOT NULL,
@@ -24,14 +23,9 @@ function constancia_asegurar_tabla(): void
             created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
             PRIMARY KEY (id),
             KEY idx_cobro_constancias_cobro (cobro_id),
-            KEY idx_cobro_constancias_cliente (cliente_id),
             KEY idx_cobro_constancias_estado (estado),
             CONSTRAINT fk_cobro_constancias_cobro
                 FOREIGN KEY (cobro_id) REFERENCES cobros (id)
-                ON UPDATE CASCADE
-                ON DELETE CASCADE,
-            CONSTRAINT fk_cobro_constancias_cliente
-                FOREIGN KEY (cliente_id) REFERENCES clientes (id)
                 ON UPDATE CASCADE
                 ON DELETE CASCADE,
             CONSTRAINT chk_cobro_constancias_monto CHECK (monto > 0)
@@ -59,11 +53,12 @@ function constancia_etiqueta_estado(string $valor): string
 function constancia_cobros_abiertos(int $clienteId): array
 {
     $stmt = db()->prepare(
-        'SELECT id, concepto, periodo_etiqueta, monto, moneda, monto_pagado, fecha_vencimiento, estado
+        'SELECT id, concepto, monto, moneda, fecha_vencimiento, estado,
+                ' . cobro_sql_calculados('cobros') . '
          FROM cobros
          WHERE cliente_id = :cliente_id
            AND estado <> \'pagado\'
-           AND monto > monto_pagado
+           AND monto > ' . cobro_sql_monto_pagado('cobros') . '
          ORDER BY fecha_vencimiento ASC, id ASC'
     );
     $stmt->execute(['cliente_id' => $clienteId]);
@@ -146,13 +141,12 @@ function constancia_guardar(array $cliente, array $datos, array $archivo): void
     try {
         $stmt = db()->prepare(
             'INSERT INTO cobro_constancias
-                (cobro_id, cliente_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original, estado)
+                (cobro_id, fecha_pago, monto, medio_pago, nota, archivo, archivo_original, estado)
              VALUES
-                (:cobro_id, :cliente_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original, \'pendiente\')'
+                (:cobro_id, :fecha_pago, :monto, :medio_pago, :nota, :archivo, :archivo_original, \'pendiente\')'
         );
         $stmt->execute([
             'cobro_id' => $cobroId,
-            'cliente_id' => (int) $cliente['id'],
             'fecha_pago' => $datos['fecha_pago'],
             'monto' => number_format((float) $datos['monto'], 2, '.', ''),
             'medio_pago' => $datos['medio_pago'],
@@ -173,10 +167,11 @@ function constancia_por_id(int $id): ?array
 {
     constancia_asegurar_tabla();
     $stmt = db()->prepare(
-        'SELECT id, cobro_id, cliente_id, fecha_pago, monto, medio_pago, nota,
-                archivo, archivo_original, estado
-         FROM cobro_constancias
-         WHERE id = :id
+        'SELECT cc.id, cc.cobro_id, co.cliente_id, cc.fecha_pago, cc.monto, cc.medio_pago, cc.nota,
+                cc.archivo, cc.archivo_original, cc.estado
+         FROM cobro_constancias cc
+         INNER JOIN cobros co ON co.id = cc.cobro_id
+         WHERE cc.id = :id
          LIMIT 1'
     );
     $stmt->execute(['id' => $id]);
@@ -188,12 +183,13 @@ function constancia_por_id(int $id): ?array
 function constancia_listar(string $estado = ''): array
 {
     constancia_asegurar_tabla();
-    $sql = 'SELECT cc.id, cc.cobro_id, cc.cliente_id, cc.fecha_pago, cc.monto, cc.medio_pago, cc.nota,
+    $sql = 'SELECT cc.id, cc.cobro_id, co.cliente_id, cc.fecha_pago, cc.monto, cc.medio_pago, cc.nota,
                    cc.archivo, cc.archivo_original, cc.estado, cc.created_at,
-                   c.ruc, c.razon_social, co.concepto, co.periodo_etiqueta, co.moneda
+                   c.ruc, c.razon_social, co.concepto, co.moneda,
+                   ' . cobro_sql_periodo_etiqueta('co') . ' AS periodo_etiqueta
             FROM cobro_constancias cc
-            INNER JOIN clientes c ON c.id = cc.cliente_id
-            INNER JOIN cobros co ON co.id = cc.cobro_id';
+            INNER JOIN cobros co ON co.id = cc.cobro_id
+            INNER JOIN clientes c ON c.id = co.cliente_id';
     $params = [];
 
     if ($estado !== '' && isset(constancia_estados()[$estado])) {

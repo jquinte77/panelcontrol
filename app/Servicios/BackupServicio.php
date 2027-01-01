@@ -9,11 +9,11 @@ function backup_tipos(): array
     return [
         'bd' => [
             'titulo' => 'Backup de base de datos',
-            'descripcion' => 'Genera un archivo SQL con todas las tablas del panel para poder restaurarlo después.',
+            'descripcion' => 'Genera un ZIP con el archivo SQL de todas las tablas del panel para poder restaurarlo después.',
             'carpeta' => 'bd',
-            'extension' => 'sql',
+            'extension' => 'zip',
             'prefijo' => 'backup_bd_',
-            'mime' => 'application/sql',
+            'mime' => 'application/zip',
             'ruta_relativa' => 'backups/bd',
             'vacio' => 'Aún no hay backups de la base de datos.',
         ],
@@ -68,10 +68,21 @@ function backup_carpeta(string $tipo): string
     return $carpeta;
 }
 
+function backup_extensiones(string $tipo): array
+{
+    $info = backup_tipo($tipo);
+    if ($tipo === 'bd') {
+        return ['zip', 'sql'];
+    }
+
+    return [$info['extension']];
+}
+
 function backup_nombre_valido(string $tipo, string $nombre): bool
 {
     $info = backup_tipo($tipo);
-    $patron = '/^' . preg_quote($info['prefijo'], '/') . '\d{8}_\d{6}\.' . preg_quote($info['extension'], '/') . '$/';
+    $extensiones = implode('|', array_map(static fn(string $extension): string => preg_quote($extension, '/'), backup_extensiones($tipo)));
+    $patron = '/^' . preg_quote($info['prefijo'], '/') . '\d{8}_\d{6}\.(?:' . $extensiones . ')$/';
 
     return preg_match($patron, $nombre) === 1;
 }
@@ -119,7 +130,10 @@ function backup_listar(string $tipo): array
 {
     $info = backup_tipo($tipo);
     $carpeta = backup_carpeta($tipo);
-    $archivos = glob($carpeta . '/' . $info['prefijo'] . '*.' . $info['extension']) ?: [];
+    $archivos = [];
+    foreach (backup_extensiones($tipo) as $extension) {
+        $archivos = array_merge($archivos, glob($carpeta . '/' . $info['prefijo'] . '*.' . $extension) ?: []);
+    }
     $lista = [];
 
     foreach ($archivos as $ruta) {
@@ -161,13 +175,20 @@ function backup_crear_bd(): array
 {
     set_time_limit(300);
 
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('El hosting no tiene la extensión ZIP de PHP.');
+    }
+
     $info = backup_tipo('bd');
     $carpeta = backup_carpeta('bd');
-    $nombre = $info['prefijo'] . date('Ymd_His') . '.sql';
+    $sello = date('Ymd_His');
+    $nombreSql = $info['prefijo'] . $sello . '.sql';
+    $nombre = $info['prefijo'] . $sello . '.zip';
+    $rutaSql = $carpeta . '/' . $nombreSql . '.tmp';
     $ruta = $carpeta . '/' . $nombre;
     $temporal = $ruta . '.tmp';
 
-    $archivo = fopen($temporal, 'wb');
+    $archivo = fopen($rutaSql, 'wb');
     if ($archivo === false) {
         throw new RuntimeException('No se pudo crear el archivo de backup de la base de datos.');
     }
@@ -176,13 +197,36 @@ function backup_crear_bd(): array
         backup_escribir_sql($archivo);
     } catch (Throwable $e) {
         fclose($archivo);
-        if (is_file($temporal)) {
-            unlink($temporal);
+        if (is_file($rutaSql)) {
+            unlink($rutaSql);
         }
         throw $e;
     }
 
     fclose($archivo);
+
+    $zip = new ZipArchive();
+    if ($zip->open($temporal, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+        if (is_file($rutaSql)) {
+            unlink($rutaSql);
+        }
+        throw new RuntimeException('No se pudo crear el ZIP del backup de la base de datos.');
+    }
+
+    if (!$zip->addFile($rutaSql, $nombreSql) || !$zip->close()) {
+        $zip->close();
+        if (is_file($rutaSql)) {
+            unlink($rutaSql);
+        }
+        if (is_file($temporal)) {
+            unlink($temporal);
+        }
+        throw new RuntimeException('No se pudo comprimir el backup de la base de datos.');
+    }
+
+    if (is_file($rutaSql)) {
+        unlink($rutaSql);
+    }
 
     if (!rename($temporal, $ruta)) {
         if (is_file($temporal)) {
@@ -371,7 +415,8 @@ function backup_descargar(string $tipo, string $nombre): never
     }
 
     $nombreDescarga = str_replace(['"', "\r", "\n"], '', $nombre);
-    header('Content-Type: ' . $info['mime']);
+    $mime = str_ends_with(strtolower($nombre), '.sql') ? 'application/sql' : $info['mime'];
+    header('Content-Type: ' . $mime);
     header('Content-Length: ' . (string) filesize($ruta));
     header('Content-Disposition: attachment; filename="' . $nombreDescarga . '"');
     header('X-Content-Type-Options: nosniff');

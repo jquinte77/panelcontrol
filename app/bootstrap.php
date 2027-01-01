@@ -157,6 +157,9 @@ function db(): PDO
         PDO::ATTR_EMULATE_PREPARES => false,
     ]);
 
+    require_once raiz() . '/app/Servicios/EsquemaServicio.php';
+    esquema_normalizar();
+
     return $pdo;
 }
 
